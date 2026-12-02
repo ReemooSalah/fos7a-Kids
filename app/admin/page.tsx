@@ -273,7 +273,7 @@ export default function AdminPage() {
   const imageItems: { key: string; label: string; sub: string; emoji: string }[] = (() => {
     if (imgFilter === 'ar') return arabicLetters.flatMap(l => l.words.map(w => ({ key: `word:${w.word.replace(/[\u064B-\u0652]/g, '')}`, label: w.word, sub: `حرف ${l.name}`, emoji: w.emoji })))
     if (imgFilter === 'en') return englishLetters.flatMap(l => l.words.map(w => ({ key: `en:${w.word.toLowerCase()}`, label: w.word, sub: w.ar, emoji: w.emoji })))
-    if (imgFilter === 'country') return countries.map(c => ({ key: `country:${c.code}`, label: c.name, sub: c.landmark, emoji: c.landmarkEmoji }))
+    if (imgFilter === 'country') return countries.map(c => ({ key: `country:${c.code}`, label: c.name, sub: c.landmark ?? c.capital, emoji: c.landmarkEmoji ?? '🌍' }))
     return numbers.map(n => ({ key: `number:${n.n}`, label: `${n.n} — ${n.ar}`, sub: n.en, emoji: n.emoji }))
   })()
   const imageItemsFiltered = imageItems.filter(i => !imgSearch || i.label.includes(imgSearch) || i.sub.includes(imgSearch))

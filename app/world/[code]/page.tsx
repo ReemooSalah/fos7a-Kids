@@ -15,6 +15,7 @@ export default function CountryPage() {
   const c = countryByCode(code)
   const [speaking, setSpeaking] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [roro, setRoro] = useState<string | null>(null)
   const [quiz, setQuiz] = useState<{ options: string[]; chosen: string | null }>({ options: [], chosen: null })
 
   useEffect(() => {
@@ -22,6 +23,7 @@ export default function CountryPage() {
     if (markCountry(c.code)) { addStars(5); setToast('+5 ⭐ دولة جديدة!'); setTimeout(() => setToast(null), 1800) }
     const others = countries.filter(x => x.code !== c.code).sort(() => Math.random() - 0.5).slice(0, 3).map(x => x.capital)
     setQuiz({ options: [c.capital, ...others].sort(() => Math.random() - 0.5), chosen: null })
+    setRoro(null)
     return () => stopSpeaking()
   }, [c])
 
@@ -30,7 +32,16 @@ export default function CountryPage() {
   const cont = continents[c.continent]
   const bg = getColorFromGradient(cont.color), colors = getCoverColors(cont.color)
   const say = (k: string, t: string) => { setSpeaking(k); speak(t, { onEnd: () => setSpeaking(null) }) }
-  const intro = `${c.name}. عاصمتها ${c.capital}. تقع في قارة ${cont.name}. يتكلم أهلها ${c.language}. ومشهورة بـ ${c.famousFor}.`
+  const intro = `${c.name}. عاصمتها ${c.capital}. تقع في قارة ${cont.name}. يتكلم أهلها ${c.language}.${c.famousFor ? ` ومشهورة بـ ${c.famousFor}.` : ''}`
+  const story = c.story
+  const roroAnswers: { id: string; q: string; a: string }[] = story ? [
+    { id: 'fun', q: 'قل لي معلومة ممتعة', a: story.fun },
+    { id: 'place', q: 'ما أشهر مكان؟', a: `من أشهر المعالم: ${story.landmarks}.` },
+    { id: 'food', q: 'ماذا يزرعون هناك؟', a: `من المنتجات المشهورة: ${story.produce}.` },
+    { id: 'people', q: 'كيف تبدو الثقافة؟', a: story.culture },
+  ] : []
+  const roroText = roro ? roroAnswers.find(r => r.id === roro)?.a ?? '' : story?.intro ?? ''
+  const askRoro = (id: string) => { setRoro(id); const a = roroAnswers.find(r => r.id === id)?.a; if (a) say('roro', a) }
   const idx = countries.findIndex(x => x.code === c.code)
   const prev = countries[idx - 1], next = countries[idx + 1]
 
@@ -65,7 +76,7 @@ export default function CountryPage() {
       <div className="px-5 -mt-4 space-y-4">
         <div className="bg-white rounded-2xl p-4 shadow-md">
           <div className="flex items-center gap-3">
-            <Pic imageKey={`country:${c.code}`} emoji={c.landmarkEmoji} size={64} rounded="rounded-xl" />
+            <Pic imageKey={`country:${c.code}`} emoji={c.landmarkEmoji ?? cont.emoji} size={64} rounded="rounded-xl" />
             <div className="flex-1"><p className="text-[11px] text-gray-400">🏛️ العاصمة</p><p className="font-black text-gray-800 text-2xl">{c.capital}</p></div>
             <button onClick={() => say('cap', `عاصمة ${c.name} هي ${c.capital}`)} className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center btn-press">🔊</button>
           </div>
@@ -77,13 +88,49 @@ export default function CountryPage() {
             <Info icon="🗣️" label="اللغة" value={c.language} />
             <Info icon="💰" label="العملة" value={c.currency} />
             <Info icon="👨‍👩‍👧" label="السكان" value={c.population >= 1 ? `${c.population} مليون تقريباً` : `${Math.round(c.population * 1000)} ألف تقريباً`} />
-            <Info icon="⭐" label="مشهورة بـ" value={c.famousFor} />
-            <Info icon={c.landmarkEmoji} label="أشهر معلم" value={c.landmark} />
+            {c.famousFor && <Info icon="⭐" label="مشهورة بـ" value={c.famousFor} />}
+            {c.landmark && <Info icon={c.landmarkEmoji ?? '🏛️'} label="أشهر معلم" value={c.landmark} />}
             <Info icon="🗺️" label="القارة" value={cont.name} />
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 shadow-sm">
+        {story && (
+          <div className="bg-white rounded-2xl p-4 shadow-sm">
+            <div className="flex gap-3 items-start">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl flex-shrink-0">🦊</div>
+              <button onClick={() => say('roro', roroText)} className="flex-1 text-right rounded-2xl rounded-tr-sm p-3 btn-press" style={{ background: speaking === 'roro' ? `${colors.from}22` : '#FFF7E6' }}>
+                <p className="text-[11px] font-bold text-amber-600 mb-1">رورو يقول:</p>
+                <p className="text-sm text-gray-700 leading-relaxed">{roroText}</p>
+              </button>
+            </div>
+            <p className="font-bold text-gray-800 text-sm mt-4 mb-2">اسأل رورو عن {c.name}</p>
+            <div className="flex flex-wrap gap-2">
+              {roroAnswers.map(r => (
+                <button key={r.id} onClick={() => askRoro(r.id)} className="px-3 py-2 rounded-full text-xs font-bold btn-press" style={{ background: roro === r.id ? '#F59E0B' : '#F3F4F6', color: roro === r.id ? 'white' : '#4B5563' }}>{r.q}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {story && (
+          <div className="grid grid-cols-2 gap-3">
+            {[{ i: '🏛️', t: 'معالم مشهورة', v: story.landmarks }, { i: '🪘', t: 'الثقافة والحياة', v: story.culture }, { i: '🥭', t: 'فواكه وخضروات', v: story.produce }, { i: '✨', t: 'معلومة ممتعة', v: story.fun }].map(x => (
+              <button key={x.t} onClick={() => say(x.t, `${x.t}: ${x.v}`)} className="bg-white rounded-2xl p-3 shadow-sm text-right btn-press" style={{ background: speaking === x.t ? `${colors.from}22` : undefined }}>
+                <p className="font-bold text-gray-800 text-sm mb-1">{x.i} {x.t}</p>
+                <p className="text-xs text-gray-500 leading-relaxed">{x.v}</p>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {c.basic && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800 leading-relaxed">
+            <p className="font-bold mb-1">🦊 رورو لسه بيجهّز حكاية {c.name} ✏️</p>
+            البيانات الأساسية جاهزة، والمعالم والمعلومات الممتعة جاية قريب بصياغة مناسبة للأطفال.
+          </div>
+        )}
+
+        {c.facts.length > 0 && <div className="bg-white rounded-2xl p-4 shadow-sm">
           <h3 className="font-bold text-gray-800 mb-3">هل تعلم؟ 💡</h3>
           <div className="space-y-2">
             {c.facts.map((f, i) => (
@@ -92,7 +139,7 @@ export default function CountryPage() {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div className="bg-white rounded-2xl p-4 shadow-sm">
           <h3 className="font-bold text-gray-800 mb-3 text-center">ما عاصمة {c.name}؟</h3>
