@@ -1,3 +1,6 @@
+import { basicCountries } from './worldBasics'
+import { stories } from './countryStories'
+
 export type Continent = 'asia' | 'africa' | 'europe' | 'namerica' | 'samerica' | 'oceania'
 
 export interface Country {
@@ -13,10 +16,23 @@ export interface Country {
   currency: string
   /** عدد السكان التقريبي بالملايين */
   population: number
-  landmark: string
-  landmarkEmoji: string
-  famousFor: string
+  /** أشهر معلم (غير موجود في البطاقات الأساسية) */
+  landmark?: string
+  landmarkEmoji?: string
+  famousFor?: string
   facts: string[]
+  /** بطاقة أساسية: بيانات فقط، المعالم والحقائق قيد المراجعة */
+  basic?: boolean
+  /** حكاية رورو (من «رحّالة العالم»): مقدمة، معالم، ثقافة، فواكه وخضروات، معلومة ممتعة */
+  story?: CountryStory
+}
+
+export interface CountryStory {
+  intro: string
+  landmarks: string
+  culture: string
+  produce: string
+  fun: string
 }
 
 export const continents: Record<Continent, { name: string; emoji: string; color: string }> = {
@@ -31,7 +47,7 @@ export const continents: Record<Continent, { name: string; emoji: string; color:
 /** صورة علم حقيقية (ملكية عامة) من flagcdn.com */
 export const flagUrl = (code: string, w: 160 | 320 | 640 = 320) => `https://flagcdn.com/w${w}/${code.toLowerCase()}.png`
 
-export const countries: Country[] = [
+const featured: Country[] = [
   // ── الدول العربية ──
   { code: 'sd', name: 'السودان', en: 'Sudan', capital: 'الخرطوم', continent: 'africa', arab: true, language: 'العربية', currency: 'الجنيه السوداني', population: 48, landmark: 'ملتقى النيلين', landmarkEmoji: '🌊', famousFor: 'أهرامات مروي والنيل',
     facts: ['في السودان أهرامات أكثر من مصر! أكثر من 200 هرم في مروي والبجراوية.', 'يلتقي النيل الأزرق بالنيل الأبيض في الخرطوم ليكوّنا نهر النيل العظيم.', 'السودان من أكبر دول أفريقيا مساحةً، وفيه صحارٍ وغابات وأنهار.'] },
@@ -77,6 +93,11 @@ export const countries: Country[] = [
     facts: ['بحيرة عسل أكثر البحيرات ملوحة في العالم وأخفض نقطة في أفريقيا.', 'تقع جيبوتي عند مضيق باب المندب، وهو ممر بحري مهم جداً.', 'في جيبوتي يمكن السباحة مع أسماك قرش الحوت الضخمة المسالمة.'] },
   { code: 'km', name: 'جزر القمر', en: 'Comoros', capital: 'موروني', continent: 'africa', arab: true, language: 'العربية والقمرية', currency: 'الفرنك القمري', population: 0.9, landmark: 'بركان كارتالا', landmarkEmoji: '🌋', famousFor: 'زهرة الإيلنغ',
     facts: ['جزر القمر مجموعة جزر بركانية في المحيط الهندي.', 'منها تأتي زهرة الإيلنغ التي تُصنع منها أشهر العطور.', 'سمكة السيلاكانث النادرة التي ظنّ العلماء أنها انقرضت وُجدت حية قربها.'] },
+  // ── أفريقيا ──
+  { code: 'ke', name: 'كينيا', en: 'Kenya', capital: 'نيروبي', continent: 'africa', language: 'السواحيلية والإنجليزية', currency: 'الشلن الكيني', population: 57, landmark: 'محمية ماساي مارا', landmarkEmoji: '🦒', famousFor: 'السفاري والحيوانات البرية',
+    facts: ['في محمية ماساي مارا تعبر ملايين الحيوانات الأنهار كل سنة في رحلة اسمها الهجرة الكبرى.', 'جبل كينيا ثاني أعلى جبل في أفريقيا، وعلى قمته ثلج رغم أنه قريب من خط الاستواء.', 'عدّاؤو كينيا من أسرع العدّائين في العالم في سباقات المسافات الطويلة.'] },
+  { code: 'za', name: 'جنوب أفريقيا', en: 'South Africa', capital: 'بريتوريا', continent: 'africa', language: 'الزولو والخوسا والإنجليزية وغيرها', currency: 'الراند', population: 64, landmark: 'جبل الطاولة', landmarkEmoji: '⛰️', famousFor: 'جبل الطاولة وحيوانات السفاري',
+    facts: ['لجنوب أفريقيا ثلاث عواصم: بريتوريا وكيب تاون وبلومفونتين.', 'جبل الطاولة في كيب تاون قمته مسطّحة مثل الطاولة، وأحياناً تغطيه الغيوم كأنها مفرش.', 'فيها إحدى عشرة لغة رسمية، لذلك يسمّونها أمة قوس قزح.'] },
   // ── آسيا ──
   { code: 'tr', name: 'تركيا', en: 'Turkey', capital: 'أنقرة', continent: 'asia', language: 'التركية', currency: 'الليرة التركية', population: 85, landmark: 'آيا صوفيا', landmarkEmoji: '🕌', famousFor: 'إسطنبول',
     facts: ['إسطنبول المدينة الوحيدة في العالم التي تقع في قارتين: آسيا وأوروبا.', 'في كابادوكيا تطير المناطيد الملونة فوق مداخن صخرية عجيبة.', 'الشاي التركي يُقدَّم في أكواب صغيرة على شكل زهرة التوليب.'] },
@@ -125,5 +146,21 @@ export const countries: Country[] = [
     facts: ['في نيوزيلندا خراف أكثر من الناس بخمس مرات!', 'طائر الكيوي لا يطير ويعيش فقط في نيوزيلندا، وبه سُمّي السكان.', 'صُوّرت فيها أفلام سيد الخواتم بسبب جبالها الخلابة.'] },
 ]
 
+/** الدول ذات البطاقات الكاملة (معالم وحقائق) — تُستخدم في الألعاب والاختبارات */
+export const featuredCountries: Country[] = featured.map(c => (stories[c.code] ? { ...c, story: stories[c.code] } : c))
+
+/** كل دول العالم: البطاقات الكاملة أولاً ثم البطاقات الأساسية */
+export const countries: Country[] = [...featuredCountries, ...basicCountries]
+
+/** بحث عربي متسامح: يتجاهل التشكيل ويوحّد الألف والياء والتاء المربوطة */
+export const normalizeArabic = (v = '') =>
+  String(v).toLowerCase().normalize('NFD').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+
+export const searchCountries = (q: string, list: Country[] = countries) => {
+  const n = normalizeArabic(q.trim())
+  if (!n) return list
+  return list.filter(c => normalizeArabic(`${c.name} ${c.en} ${c.capital}`).includes(n))
+}
+
 export const countryByCode = (code: string) => countries.find(c => c.code === code.toLowerCase())
-export const arabCountries = countries.filter(c => c.arab)
+export const arabCountries = featuredCountries.filter(c => c.arab)
