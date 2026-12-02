@@ -53,7 +53,7 @@ export default function EnglishLetterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-10">
+    <div className="min-h-screen bg-cream pb-10">
       <div className="pt-12 pb-6 px-5" style={{ background: bg }}>
         <div className="flex items-center justify-between mb-4">
           <button onClick={() => router.push('/english')} className="w-9 h-9 rounded-full bg-black/20 flex items-center justify-center btn-press"><span className="text-white">→</span></button>

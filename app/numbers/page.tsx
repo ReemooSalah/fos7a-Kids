@@ -20,7 +20,7 @@ export default function NumbersPage() {
   const next = basic.find(n => !learned.includes(String(n.n))) || basic[1]
 
   return (
-    <div className="pb-36 min-h-screen bg-gray-50">
+    <div className="pb-36 min-h-screen bg-cream">
       <div className="pt-12 pb-6 px-5" style={{ background: 'linear-gradient(135deg, #9D174D, #DB2777)' }}>
         <div className="flex items-center justify-between mb-4">
           <div><h1 className="text-2xl font-black text-white">الأرقام 🔢</h1><p className="text-white/60 text-sm">عدّ، اسمع، واكتب الأرقام</p></div>

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Mascot from '@/components/ui/Mascot'
+import { BackIcon, CheckIcon, CloseIcon } from '@/components/ui/icons'
 import { getSubscription, getUser, setSubscription, type PlanId, type Subscription } from '@/lib/store'
 
 const PLANS: { id: PlanId; name: string; price: string; period: string; color: string; emoji: string; popular?: boolean; features: string[]; disabled: string[] }[] = [
@@ -59,100 +61,124 @@ export default function SubscriptionPage() {
   const cancel = () => { setSubscription(null); setExisting(null) }
 
   if (step === 'done') return (
-    <div className="min-h-screen flex flex-col items-center justify-center text-white px-8 text-center" style={{ background: '#1E0A4A' }}>
-      <div className="text-7xl mb-4 bounce-in">🎉</div>
-      <h1 className="text-2xl font-bold mb-2">مرحباً بك في فسحة {plan.name}!</h1>
-      <p className="text-white/60 text-sm">{selected === 'free' ? 'تم تفعيل حسابك' : 'بدأت تجربتك المجانية لمدة 7 أيام'}</p>
-      <p className="text-white/40 text-xs mt-1">{email}</p>
+    <div className="min-h-screen flex flex-col items-center justify-center text-ink px-8 text-center bg-sun">
+      <div className="bounce-in"><Mascot size={170} explorer /></div>
+      <h1 className="font-display text-[32px] leading-10 mt-2">مرحباً بك في فسحة {plan.name}!</h1>
+      <p className="text-base font-medium">{selected === 'free' ? 'تم تفعيل حسابك' : 'بدأت تجربتك المجانية لمدة 7 أيام'}</p>
+      <p className="text-sm mt-1 opacity-70" dir="ltr">{email}</p>
     </div>
   )
 
+  const goBack = () => (step === 'plans' ? router.back() : setStep(step === 'code' ? 'email' : 'plans'))
+  const title = step === 'plans' ? 'فسحة بلس' : step === 'email' ? 'بريدك الإلكتروني' : 'تأكيد البريد'
+  const sub = step === 'plans' ? 'محتوى تعليمي آمن لأطفالكم، بلا إعلانات' : step === 'email' ? 'سنرسل لك رمز تحقق' : `أرسلنا رمزاً إلى ${email}`
+  const field = 'w-full bg-cream rounded-[20px] px-4 h-14 text-ink border-2 border-transparent focus:outline-none focus:border-sun text-base'
+  const primaryBtn = 'btn-press w-full h-[58px] rounded-full font-display text-xl text-white bg-ink disabled:opacity-40'
+
   return (
-    <div className="min-h-screen bg-gray-50 pb-10">
-      <div className="px-5 pt-12 pb-8 text-white text-center relative" style={{ background: 'linear-gradient(180deg, #5C35BF, #2D1B69)' }}>
-        <button onClick={() => (step === 'plans' ? router.back() : setStep(step === 'code' ? 'email' : 'plans'))} className="absolute top-12 right-5 text-white/70 text-xl btn-press">{step === 'plans' ? '✕' : '→'}</button>
-        <div className="text-5xl mb-3">👑</div>
-        <h1 className="text-2xl font-bold mb-1">{step === 'plans' ? 'اشترك في فسحة' : step === 'email' ? 'بريدك الإلكتروني' : 'تأكيد البريد'}</h1>
-        <p className="text-white/70 text-sm">{step === 'plans' ? 'محتوى تعليمي آمن لأطفالك' : step === 'email' ? 'سنرسل لك رمز تحقق' : `أرسلنا رمزاً إلى ${email}`}</p>
+    <div className="min-h-screen bg-sun text-ink relative flex flex-col">
+      <svg viewBox="0 0 390 300" className="absolute top-0 left-0 w-full" aria-hidden="true">
+        <circle cx="56" cy="120" r="16" fill="#FF7A6B" />
+        <circle cx="334" cy="96" r="9" fill="#fff" opacity="0.7" />
+        <circle cx="318" cy="190" r="6" fill="#CDB8FF" />
+        <circle cx="78" cy="206" r="5" fill="#fff" opacity="0.7" />
+        <path d="M0 262 Q90 220 190 250 T390 236 V300 H0z" fill="#FF9F1C" />
+      </svg>
+
+      <div className="relative flex items-center justify-between h-12 mx-[18px] pt-5 box-content">
+        <button onClick={goBack} aria-label={step === 'plans' ? 'إغلاق' : 'رجوع'} className="flex items-center justify-center w-11 h-11 bg-white rounded-full shadow-soft btn-press">
+          {step === 'plans' ? <CloseIcon /> : <BackIcon />}
+        </button>
+        <span className="text-[13px] font-bold px-3.5 h-[30px] flex items-center bg-white rounded-full">للأهل فقط</span>
       </div>
 
-      {existing?.verified && existing.plan !== 'free' && step === 'plans' && (
-        <div className="px-5 -mt-4 mb-2">
-          <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center gap-3">
-            <span className="text-2xl">✅</span>
-            <div className="flex-1"><p className="font-bold text-green-800 text-sm">اشتراكك {existing.plan === 'family' ? 'العائلي' : 'المميز'} مفعّل</p><p className="text-green-600 text-xs">{existing.email} · حتى {new Date(existing.until).toLocaleDateString('ar-EG')}</p></div>
-            <button onClick={cancel} className="text-xs text-red-500 font-semibold btn-press">إلغاء</button>
-          </div>
-        </div>
-      )}
+      <div className="relative flex flex-col items-center text-center px-6 mt-1">
+        <Mascot size={step === 'plans' ? 130 : 96} explorer />
+        <h1 className="font-display text-[32px] leading-10">{title}</h1>
+        <p className="text-[15px] leading-[22px] font-medium">{sub}</p>
+      </div>
 
-      {step === 'plans' && (
-        <>
-          <div className="px-5 -mt-4">
-            <div className="flex gap-2">
-              {PLANS.map(p => (
-                <button key={p.id} onClick={() => setSelected(p.id)} className="flex-1 py-3 rounded-2xl text-sm font-bold border-2 transition-all relative btn-press"
-                  style={{ borderColor: selected === p.id ? '#5C35BF' : '#E5E7EB', background: selected === p.id ? '#5C35BF' : 'white', color: selected === p.id ? 'white' : '#4B5563' }}>
-                  {p.emoji} {p.name}
-                  {p.popular && <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#F5A623', color: '#1E0A4A' }}>الأشهر</span>}
-                </button>
+      <div className="relative mt-6 flex-1 bg-white rounded-t-[36px] px-[18px] pt-5 pb-8 min-h-[520px] flex flex-col gap-3">
+        {existing?.verified && existing.plan !== 'free' && step === 'plans' && (
+          <div className="bg-mint rounded-[22px] p-3.5 flex items-center gap-3">
+            <span className="flex-none w-8 h-8 rounded-full bg-white flex items-center justify-center"><CheckIcon /></span>
+            <div className="flex-1 min-w-0"><p className="font-bold text-sm">اشتراكك {existing.plan === 'family' ? 'العائلي' : 'المميز'} مفعّل</p><p className="text-xs truncate">{existing.email} · حتى {new Date(existing.until).toLocaleDateString('ar-EG')}</p></div>
+            <button onClick={cancel} className="text-xs font-bold text-[#B23A2E] btn-press px-2 h-11">إلغاء</button>
+          </div>
+        )}
+
+        {step === 'plans' && (
+          <>
+            <div className="grid grid-cols-3 gap-2 mt-1" role="tablist" aria-label="الباقات">
+              {PLANS.map(p => {
+                const on = selected === p.id
+                return (
+                  <button key={p.id} role="tab" aria-selected={on} onClick={() => setSelected(p.id)}
+                    className={`relative flex items-center justify-center h-12 rounded-full font-display text-base btn-press ${on ? 'bg-sun' : 'bg-mist'}`}
+                    style={on ? { boxShadow: '0 6px 14px rgba(255,159,28,0.45)' } : undefined}>
+                    {p.name}
+                    {p.popular && <span className="absolute -top-[11px] text-[11px] font-bold leading-[18px] px-2 bg-ink text-white rounded-[9px] font-body">الأشهر</span>}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex items-center justify-between mt-1">
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-display text-5xl leading-none">{plan.price}</span>
+                <span className="font-display text-lg">{plan.price === '0' ? 'مجاناً للأبد' : `ريال${plan.period}`}</span>
+              </div>
+              {plan.price !== '0' && <span className="text-[13px] font-bold px-3 h-[30px] flex items-center bg-mint rounded-full">أول 7 أيام مجاناً</span>}
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              {plan.features.map(f => (
+                <div key={f} className="flex items-center gap-2.5 text-base leading-[22px] font-medium">
+                  <span className="flex-none flex items-center justify-center w-[26px] h-[26px] bg-mint rounded-full"><CheckIcon /></span>{f}
+                </div>
+              ))}
+              {plan.disabled.map(f => (
+                <div key={f} className="flex items-center gap-2.5 text-base leading-[22px] text-muted line-through decoration-1">
+                  <span className="flex-none flex items-center justify-center w-[26px] h-[26px] bg-sand rounded-full"><CloseIcon size={12} color="#6B6290" /></span>{f}
+                </div>
               ))}
             </div>
-          </div>
-          <div className="px-5 mt-5">
-            <div className="bg-white rounded-3xl p-5 shadow-sm">
-              <div className="flex items-baseline gap-1 mb-4">
-                <span className="text-4xl font-bold" style={{ color: plan.color }}>{plan.price}</span>
-                <span className="text-gray-400 text-sm">{plan.price === '0' ? 'مجاناً للأبد' : `ريال${plan.period}`}</span>
-              </div>
-              <div className="space-y-2">
-                {plan.features.map(f => <div key={f} className="flex items-center gap-2 text-sm text-gray-700"><span className="text-green-400">✓</span>{f}</div>)}
-                {plan.disabled.map(f => <div key={f} className="flex items-center gap-2 text-sm text-gray-300"><span>✗</span>{f}</div>)}
-              </div>
-            </div>
-          </div>
-          <div className="px-5 mt-5">
-            <button onClick={() => setStep('email')} className="btn-press w-full py-4 rounded-2xl text-white font-bold text-base shadow-lg" style={{ background: `linear-gradient(135deg, ${plan.color}, #1E0A4A)` }}>
-              {plan.price === '0' ? 'تفعيل بالبريد الإلكتروني' : `ابدأ التجربة المجانية — ثم ${plan.price} ريال${plan.period}`}
+
+            <div className="flex-1" />
+            <button onClick={() => setStep('email')} className={primaryBtn}>
+              {plan.price === '0' ? 'تفعيل بالبريد الإلكتروني' : 'ابدأ التجربة المجانية'}
             </button>
-            <p className="text-center text-gray-400 text-xs mt-3">الاشتراك عبر البريد الإلكتروني · يمكنك الإلغاء في أي وقت</p>
-          </div>
-        </>
-      )}
+            <p className="text-center text-[13px] leading-[18px] text-muted font-medium">{plan.price === '0' ? 'الاشتراك عبر البريد الإلكتروني' : `ثم ${plan.price} ريال${plan.period === '/شهر' ? ' شهرياً' : plan.period}`} · يمكنك الإلغاء في أي وقت</p>
+          </>
+        )}
 
-      {step === 'email' && (
-        <div className="px-5 mt-6">
-          <div className="bg-white rounded-3xl p-5 shadow-sm">
-            <label className="block text-sm font-semibold text-gray-600 mb-2">البريد الإلكتروني لولي الأمر</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="parent@email.com" dir="ltr"
-              className="w-full bg-gray-50 rounded-xl px-4 py-3.5 text-gray-800 border border-gray-200 focus:outline-none focus:border-purple-400 text-sm text-left" />
-            <p className="text-xs text-gray-400 mt-2">سنستخدم بريدك لتأكيد الاشتراك وإرسال التقارير الأسبوعية.</p>
-            {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
-          </div>
-          <button onClick={sendCode} disabled={loading} className="btn-press w-full mt-5 py-4 rounded-2xl text-white font-bold shadow-lg" style={{ background: loading ? '#9CA3AF' : '#5C35BF' }}>
-            {loading ? '⏳ جاري الإرسال...' : 'إرسال رمز التحقق 📧'}
-          </button>
-        </div>
-      )}
+        {step === 'email' && (
+          <>
+            <label className="block font-bold text-base">البريد الإلكتروني لولي الأمر</label>
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="parent@email.com" dir="ltr" className={`${field} text-left`} />
+            <p className="text-[13px] text-muted">سنستخدم بريدك لتأكيد الاشتراك وإرسال التقارير الأسبوعية.</p>
+            {error && <p className="text-[#B23A2E] text-sm font-bold">{error}</p>}
+            <div className="flex-1" />
+            <button onClick={sendCode} disabled={loading} className={primaryBtn}>{loading ? 'جاري الإرسال...' : 'إرسال رمز التحقق'}</button>
+          </>
+        )}
 
-      {step === 'code' && (
-        <div className="px-5 mt-6">
-          <div className="bg-white rounded-3xl p-5 shadow-sm text-center">
-            <p className="text-sm text-gray-600 mb-4">أدخل الرمز المكوّن من 4 أرقام</p>
-            <input type="text" inputMode="numeric" maxLength={4} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} dir="ltr"
-              className="w-48 mx-auto block text-center text-4xl font-black tracking-[12px] border-2 border-gray-200 rounded-2xl py-3 focus:outline-none focus:border-purple-400" placeholder="• • • •" />
-            {error && <p className="text-red-500 text-sm mt-3">{error}</p>}
-            <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-right">
-              <p className="text-amber-800 text-xs font-bold">🧪 وضع التجربة</p>
-              <p className="text-amber-700 text-xs">لم يُربط خادم البريد بعد، لذا الرمز هو: <b className="text-base tracking-widest" dir="ltr">{sentCode}</b></p>
+        {step === 'code' && (
+          <>
+            <p className="text-base font-bold text-center">أدخل الرمز المكوّن من 4 أرقام</p>
+            <input type="text" inputMode="numeric" maxLength={4} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} dir="ltr" aria-label="رمز التحقق"
+              className="w-52 mx-auto block text-center font-display text-4xl tracking-[12px] bg-cream border-2 border-transparent rounded-3xl h-[72px] focus:outline-none focus:border-sun" placeholder="• • • •" />
+            {error && <p className="text-[#B23A2E] text-sm font-bold text-center">{error}</p>}
+            <div className="bg-butter rounded-[20px] p-3.5 text-right">
+              <p className="text-sm font-bold">وضع التجربة</p>
+              <p className="text-[13px]">لم يُربط خادم البريد بعد، لذا الرمز هو: <b className="text-base tracking-widest" dir="ltr">{sentCode}</b></p>
             </div>
-            <button onClick={sendCode} className="text-xs mt-3 font-semibold btn-press" style={{ color: '#5C35BF' }}>إعادة إرسال الرمز</button>
-          </div>
-          <button onClick={verify} disabled={loading || code.length < 4} className="btn-press w-full mt-5 py-4 rounded-2xl text-white font-bold shadow-lg" style={{ background: loading || code.length < 4 ? '#9CA3AF' : '#5C35BF' }}>
-            {loading ? '⏳ جاري التفعيل...' : 'تأكيد وتفعيل ✓'}
-          </button>
-        </div>
-      )}
+            <button onClick={sendCode} className="text-sm font-bold btn-press h-11 underline">إعادة إرسال الرمز</button>
+            <div className="flex-1" />
+            <button onClick={verify} disabled={loading || code.length < 4} className={primaryBtn}>{loading ? 'جاري التفعيل...' : 'تأكيد وتفعيل'}</button>
+          </>
+        )}
+      </div>
     </div>
   )
 }

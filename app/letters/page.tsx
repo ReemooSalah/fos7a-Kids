@@ -2,16 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import BottomNav from '@/components/BottomNav'
 import MiniPlayer from '@/components/MiniPlayer'
+import { SpeakerIcon } from '@/components/ui/icons'
+import { KidHeader, KidScreen, RoundButton, SectionTitle, TINTS } from '@/components/ui/Kid'
 import { arabicLetters } from '@/lib/letters'
-import { getColorFromGradient } from '@/lib/data'
 import { getLetterProgress } from '@/lib/store'
 import { speak } from '@/lib/speech'
 
 export default function LettersPage() {
-  const router = useRouter()
   const [learned, setLearned] = useState<string[]>([])
   const [written, setWritten] = useState<string[]>([])
 
@@ -20,97 +19,70 @@ export default function LettersPage() {
     setLearned(p.learned); setWritten(p.written)
   }, [])
 
-  const pct = Math.round((learned.length / arabicLetters.length) * 100)
   const nextLetter = arabicLetters.find(l => !learned.includes(l.id)) || arabicLetters[0]
 
   return (
-    <div className="pb-36 min-h-screen bg-gray-50">
-      <div className="pt-12 pb-6 px-5" style={{ background: 'linear-gradient(135deg, #4C1D95, #7C3AED)' }}>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-2xl font-black text-white">الحروف العربية 🔤</h1>
-            <p className="text-white/60 text-sm">من الألف إلى الياء — 28 حرفاً</p>
-          </div>
-          <button
-            onClick={() => speak('أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي')}
-            className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center btn-press"
-          >
-            <span className="text-xl">🔊</span>
-          </button>
-        </div>
+    <KidScreen>
+      <KidHeader
+        title="الحروف العربية"
+        backHref="/learn"
+        right={
+          <RoundButton tone="sun" label="استمع لأسماء الحروف" onClick={() => speak('أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي')}>
+            <SpeakerIcon />
+          </RoundButton>
+        }
+      />
 
-        <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)' }}>
-          <div className="flex justify-between text-white text-sm mb-2">
-            <span className="font-bold">تقدّمك</span>
-            <span>{learned.length} / {arabicLetters.length} حرفاً</span>
+      <Link href={`/letters/${nextLetter.id}`} className="relative flex items-center gap-3.5 mt-3 h-[130px] px-4 py-3.5 bg-sun rounded-[30px] overflow-hidden shadow-sun btn-press">
+        <svg viewBox="0 0 354 130" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden="true">
+          <circle cx="40" cy="30" r="12" fill="#FF7A6B" />
+          <path d="M0 108 Q70 84 150 104 T354 96 V130 H0z" fill="#FF9F1C" />
+          <g><rect x="22" y="96" width="6" height="18" rx="3" fill="#8A5A3C" /><circle cx="25" cy="90" r="12" fill="#4FB36A" /></g>
+        </svg>
+        <span className="relative flex-none w-[84px] h-24 flex items-center justify-center bg-white rounded-[26px] glyph text-[68px]" aria-hidden="true">{nextLetter.char}</span>
+        <span className="relative flex-1 min-w-0 flex flex-col gap-1">
+          <span className="text-[13px] font-bold leading-[18px]">{learned.length ? 'أكمل من هنا' : 'ابدأ من هنا'}</span>
+          <span className="font-display text-[22px] leading-7 truncate">{nextLetter.name} — {nextLetter.words[0].word}</span>
+          <span className="self-start flex items-center h-9 px-4 bg-ink text-white rounded-full font-display text-[15px]">ابدأ الدرس</span>
+        </span>
+      </Link>
+
+      <div className="grid grid-cols-3 gap-2 mt-3">
+        {[{ v: `${learned.length} / ${arabicLetters.length}`, l: 'حرفاً' }, { v: learned.length, l: 'استمعت' }, { v: written.length, l: 'كتبت' }].map(s => (
+          <div key={s.l} className="flex flex-col items-center justify-center h-14 bg-white rounded-[20px] shadow-card">
+            <span className="font-display text-lg leading-[22px]">{s.v}</span>
+            <span className="text-xs leading-[14px] text-muted font-bold">{s.l}</span>
           </div>
-          <div className="h-2.5 bg-white/20 rounded-full overflow-hidden">
-            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: '#F5A623' }} />
-          </div>
-          <div className="flex gap-4 mt-3 text-white/80 text-xs">
-            <span>🎧 استمعت: {learned.length}</span>
-            <span>✏️ كتبت: {written.length}</span>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Continue card */}
-      <div className="px-5 -mt-3">
-        <Link href={`/letters/${nextLetter.id}`}>
-          <div className="bg-white rounded-2xl p-4 shadow-md flex items-center gap-4 btn-press">
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-4xl font-black text-white" style={{ background: getColorFromGradient(nextLetter.color) }}>
-              {nextLetter.char}
-            </div>
-            <div className="flex-1">
-              <p className="text-xs text-gray-400">{learned.length ? 'أكمل التعلم' : 'ابدأ من هنا'}</p>
-              <p className="font-black text-gray-800 text-lg">حرف {nextLetter.name}</p>
-              <p className="text-xs text-gray-500">{nextLetter.words[0].emoji} {nextLetter.words[0].word}</p>
-            </div>
-            <span className="text-2xl" style={{ color: '#5C35BF' }}>←</span>
-          </div>
-        </Link>
+      <div className="grid grid-cols-2 gap-2.5 mt-3">
+        <Link href="/games?game=order" className="flex items-center justify-center h-12 bg-blush rounded-full font-display text-base btn-press">ترتيب الحروف</Link>
+        <Link href="/games?game=spell" className="flex items-center justify-center h-12 bg-mint rounded-full font-display text-base btn-press">كوّن الكلمة</Link>
       </div>
 
-      {/* Quick games */}
-      <div className="px-5 mt-5 grid grid-cols-2 gap-3">
-        <button onClick={() => router.push('/games?game=order')} className="bg-white rounded-2xl p-3 shadow-sm flex items-center gap-2 btn-press text-right">
-          <span className="text-2xl">🔀</span>
-          <div><p className="font-bold text-gray-800 text-sm">ترتيب الحروف</p><p className="text-gray-400 text-[11px]">رتّب الحروف بالترتيب</p></div>
-        </button>
-        <button onClick={() => router.push('/games?game=spell')} className="bg-white rounded-2xl p-3 shadow-sm flex items-center gap-2 btn-press text-right">
-          <span className="text-2xl">🧩</span>
-          <div><p className="font-bold text-gray-800 text-sm">كوّن الكلمة</p><p className="text-gray-400 text-[11px]">رتّب الحروف لتكوين كلمة</p></div>
-        </button>
-      </div>
-
-      {/* Grid */}
-      <div className="px-5 mt-6">
-        <h2 className="text-lg font-black text-gray-800 mb-3">كل الحروف</h2>
-        <div className="grid grid-cols-4 gap-3">
-          {arabicLetters.map((l, i) => {
-            const isLearned = learned.includes(l.id)
-            const isWritten = written.includes(l.id)
-            return (
-              <Link key={l.id} href={`/letters/${l.id}`} className="btn-press">
-                <div className="relative aspect-square rounded-2xl flex flex-col items-center justify-center shadow-sm" style={{ background: getColorFromGradient(l.color) }}>
-                  <span className="text-4xl font-black text-white leading-none">{l.char}</span>
-                  <span className="text-white/80 text-[10px] mt-1">{l.name}</span>
-                  <span className="absolute top-1 right-1.5 text-white/50 text-[9px] font-bold">{i + 1}</span>
-                  {(isLearned || isWritten) && (
-                    <div className="absolute -bottom-1 -left-1 flex gap-0.5">
-                      {isLearned && <span className="w-5 h-5 rounded-full bg-white text-[10px] flex items-center justify-center shadow">🎧</span>}
-                      {isWritten && <span className="w-5 h-5 rounded-full bg-white text-[10px] flex items-center justify-center shadow">✏️</span>}
-                    </div>
-                  )}
-                </div>
-              </Link>
-            )
-          })}
-        </div>
+      <SectionTitle>كل الحروف</SectionTitle>
+      <div className="grid grid-cols-7 gap-1.5">
+        {arabicLetters.map((l, i) => {
+          const isNext = l.id === nextLetter.id
+          const done = learned.includes(l.id)
+          return (
+            <Link
+              key={l.id}
+              href={`/letters/${l.id}`}
+              aria-label={`حرف ${l.name}${done ? '، تعلّمته' : ''}`}
+              className="relative flex items-center justify-center h-[46px] rounded-2xl glyph text-2xl btn-press"
+              style={isNext ? { background: '#FFB703', boxShadow: '0 0 0 3px #fff, 0 4px 10px rgba(255,159,28,0.5)' } : { background: TINTS[i % 6] }}
+            >
+              {l.char}
+              {done && <span className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-white shadow text-[9px] flex items-center justify-center text-ink" aria-hidden="true">✓</span>}
+            </Link>
+          )
+        })}
       </div>
 
       <MiniPlayer />
       <BottomNav />
-    </div>
+    </KidScreen>
   )
 }
