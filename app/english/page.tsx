@@ -21,7 +21,7 @@ export default function EnglishPage() {
   const pct = Math.round((learned.length / 26) * 100)
 
   return (
-    <div className="pb-36 min-h-screen bg-gray-50">
+    <div className="pb-36 min-h-screen bg-cream">
       <div className="pt-12 pb-6 px-5" style={{ background: 'linear-gradient(135deg, #1E3A8A, #2563EB)' }}>
         <div className="flex items-center justify-between mb-4">
           <div>

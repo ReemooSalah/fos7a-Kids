@@ -43,7 +43,7 @@ export default function MathPage() {
   }
 
   if (!level) return (
-    <div className="min-h-screen bg-gray-50 pb-36">
+    <div className="min-h-screen bg-cream pb-36">
       <PageHeader title="الحساب 🧮" subtitle={`حللت ${stats.correct} مسألة صحيحة من ${stats.solved}`} />
       <div className="px-5 py-5 space-y-3">
         {mathLevels.map(l => {
@@ -68,7 +68,7 @@ export default function MathPage() {
   )
 
   if (done) return (
-    <div className="min-h-screen bg-gray-50 px-5 pt-12 pb-36">
+    <div className="min-h-screen bg-cream px-5 pt-12 pb-36">
       <div className="bg-white rounded-3xl p-8 text-center shadow-sm bounce-in">
         <div className="text-7xl mb-3">{score >= 9 ? '🏆' : score >= 7 ? '🌟' : score >= 5 ? '👍' : '💪'}</div>
         <p className="font-black text-gray-800 text-2xl mb-1">{score} / {ROUNDS}</p>
@@ -87,7 +87,7 @@ export default function MathPage() {
   const Objects = ({ n }: { n: number }) => <div className="flex flex-wrap justify-center gap-1 max-w-[120px]">{Array.from({ length: n }).map((_, i) => <span key={i} className="text-2xl">{emoji}</span>)}</div>
 
   return (
-    <div className="min-h-screen bg-gray-50 px-5 pt-12 pb-36">
+    <div className="min-h-screen bg-cream px-5 pt-12 pb-36">
       <div className="flex items-center justify-between mb-5">
         <button onClick={() => setLevel(null)} className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center btn-press">→</button>
         <div className="text-center"><p className="font-black text-gray-800">{level.name}</p><p className="text-xs text-gray-400">مسألة {round + 1} من {ROUNDS}</p></div>

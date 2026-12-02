@@ -1,118 +1,119 @@
 'use client'
 
 import { Suspense, useState, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import BottomNav from '@/components/BottomNav'
 import MiniPlayer from '@/components/MiniPlayer'
-import { getColorFromGradient, type ContentItem } from '@/lib/data'
+import Scene from '@/components/ui/Scene'
+import { LockIcon, PlayIcon, SearchIcon } from '@/components/ui/icons'
+import { KidHeader, KidScreen, SectionTitle, TINTS } from '@/components/ui/Kid'
+import { type ContentItem } from '@/lib/data'
 import { getAllContent, loadContent } from '@/lib/contentStore'
 import { isPremiumActive } from '@/lib/store'
 
 const CATEGORIES = [
-  { id: 'all', label: 'الكل', emoji: '🌟' },
-  { id: 'prophets', label: 'الأنبياء', emoji: '⭐' },
-  { id: 'stories', label: 'القصص', emoji: '📚' },
-  { id: 'nasheeds', label: 'الأناشيد', emoji: '🎵' },
-  { id: 'quran', label: 'القرآن', emoji: '📖' },
-  { id: 'podcast', label: 'بودكاست', emoji: '🎙️' },
+  { id: 'all', label: 'الكل' },
+  { id: 'prophets', label: 'الأنبياء' },
+  { id: 'stories', label: 'قصص' },
+  { id: 'nasheeds', label: 'أناشيد' },
+  { id: 'quran', label: 'قرآن' },
+  { id: 'podcast', label: 'بودكاست' },
 ]
 
-const AGE_FILTERS = [
-  { id: 'all', label: 'كل الأعمار' },
-  { id: '3-5', label: '٣-٥ سنوات' },
-  { id: '6-8', label: '٦-٨ سنوات' },
-  { id: '9-12', label: '٩-١٢ سنة' },
-]
+const KIND: Record<string, string> = { prophets: 'قصص الأنبياء', stories: 'قصص', nasheeds: 'أناشيد', quran: 'قرآن', podcast: 'بودكاست' }
 
 function ExploreContent() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const [category, setCategory] = useState(searchParams.get('category') || 'all')
-  const [ageFilter, setAgeFilter] = useState('all')
-  const [premiumOnly, setPremiumOnly] = useState(false)
+  const [q, setQ] = useState('')
   const [items, setItems] = useState<ContentItem[]>([])
   const [premium, setPremium] = useState(false)
 
   useEffect(() => { setItems(getAllContent()); loadContent().then(setItems); setPremium(isPremiumActive()) }, [])
 
+  const query = q.trim()
   const filtered = items.filter(item => {
     if (item.category === 'letters') return false
     if (category !== 'all' && item.category !== category) return false
-    if (premiumOnly && !item.isPremium) return false
-    if (ageFilter !== 'all') {
-      const [minA, maxA] = ageFilter.split('-').map(Number)
-      if (item.ageMax < minA || item.ageMin > maxA) return false
-    }
+    if (query && !`${item.title} ${item.subtitle ?? ''}`.includes(query)) return false
     return true
   })
+  const trending = filtered.filter(i => i.isTrending)
+  const list = trending.length && category === 'all' && !query ? [...trending, ...filtered.filter(i => !i.isTrending)] : filtered
 
   return (
-    <div className="pb-36">
-      <div className="pt-12 pb-5 px-5" style={{ background: 'linear-gradient(135deg, #1E0A4A, #5C35BF)' }}>
-        <h1 className="text-2xl font-black text-white mb-1">اكتشف المحتوى 🔍</h1>
-        <p className="text-white/60 text-sm">{filtered.length} محتوى متاح</p>
+    <KidScreen>
+      <KidHeader title="اكتشف" back={false} />
+
+      <label className="flex items-center gap-2.5 h-[52px] mt-1.5 px-[18px] bg-white rounded-full shadow-card">
+        <SearchIcon />
+        <input
+          type="search"
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          placeholder="ابحث عن قصة أو حرف أو نشيد"
+          aria-label="بحث"
+          className="flex-1 min-w-0 h-11 bg-transparent outline-none text-base text-ink placeholder:text-muted"
+        />
+      </label>
+
+      <div className="flex gap-2 mt-3 overflow-x-auto -mx-[18px] px-[18px] pb-1">
+        {CATEGORIES.map(c => {
+          const on = category === c.id
+          return (
+            <button key={c.id} type="button" onClick={() => setCategory(c.id)} aria-pressed={on}
+              className={`flex-none h-11 px-[18px] rounded-full font-display text-[15px] btn-press ${on ? 'bg-ink text-white' : 'bg-white shadow-[0_4px_12px_rgba(58,45,99,0.08)]'}`}>
+              {c.label}
+            </button>
+          )
+        })}
       </div>
 
-      <div className="px-5 py-4 bg-white border-b border-gray-100">
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {CATEGORIES.map(cat => (
-            <button key={cat.id} onClick={() => setCategory(cat.id)} className="flex-shrink-0 px-4 py-2 rounded-full text-sm font-semibold btn-press flex items-center gap-1.5"
-              style={{ background: category === cat.id ? '#5C35BF' : '#F3F4F6', color: category === cat.id ? 'white' : '#4B5563' }}>
-              <span>{cat.emoji}</span><span>{cat.label}</span>
-            </button>
-          ))}
+      <div className="relative mt-3 h-[110px] rounded-[28px] overflow-hidden">
+        <Scene variant="sea" />
+        <div className="absolute right-4 top-3.5 flex flex-col gap-0.5">
+          <span className="font-display text-xl leading-[26px]">استمع وتعلّم</span>
+          <span className="text-[13px] leading-[18px] font-medium">قصص، أناشيد وقرآن</span>
         </div>
       </div>
 
-      <div className="px-5 py-3 bg-white border-b border-gray-100 flex gap-3 items-center">
-        <select value={ageFilter} onChange={e => setAgeFilter(e.target.value)} className="flex-1 bg-gray-100 rounded-xl px-3 py-2 text-sm font-medium text-gray-700 focus:outline-none">
-          {AGE_FILTERS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-        </select>
-        <button onClick={() => setPremiumOnly(!premiumOnly)} className="flex items-center gap-2 px-3 py-2 rounded-xl btn-press text-sm font-semibold"
-          style={{ background: premiumOnly ? '#F5A623' : '#F3F4F6', color: premiumOnly ? 'white' : '#4B5563' }}>
-          <span>👑</span><span>مميز</span>
-        </button>
-      </div>
-
-      <div className="px-5 pt-4">
-        {filtered.length === 0 ? (
-          <div className="text-center py-16"><div className="text-6xl mb-4">😔</div><p className="text-gray-500 font-medium">لا توجد نتائج مطابقة</p></div>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map(item => (
-              <div key={item.id} className="bg-white rounded-2xl p-4 flex items-center gap-3 btn-press shadow-sm" onClick={() => router.push(`/content/${item.id}`)}>
-                <div className="w-16 h-16 rounded-xl flex items-center justify-center text-4xl flex-shrink-0 relative overflow-hidden" style={{ background: getColorFromGradient(item.coverColor) }}>
+      <SectionTitle end={`${list.length}`}>{category === 'all' && !query ? 'الأكثر استماعاً' : 'النتائج'}</SectionTitle>
+      {list.length === 0 ? (
+        <p className="text-center text-muted py-10 font-bold">لا توجد نتائج مطابقة</p>
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          {list.map((item, i) => {
+            const locked = item.isPremium && !premium
+            return (
+              <Link key={item.id} href={`/content/${item.id}`} className="flex items-center gap-3 min-h-[68px] py-2.5 px-3 bg-white rounded-3xl shadow-card btn-press">
+                <span className="relative flex-none flex items-center justify-center w-12 h-12 rounded-2xl text-2xl overflow-hidden" style={{ background: TINTS[(i + 3) % 6] }} aria-hidden="true">
                   {item.imageUrl ? <img src={item.imageUrl} alt="" className="w-full h-full object-cover" /> : item.emoji}
-                  {item.isPremium && !premium && <span className="absolute -top-1 -left-1 text-sm">🔒</span>}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <p className="font-bold text-gray-800 text-sm truncate">{item.title}</p>
-                    {item.isNew && <span className="flex-shrink-0 text-xs bg-green-100 text-green-600 rounded-full px-2 py-0.5 font-semibold">جديد</span>}
-                  </div>
-                  <p className="text-gray-500 text-xs">{item.subtitle}</p>
-                  <div className="flex items-center gap-2 mt-1 text-xs text-gray-400">
-                    <span>⏱ {item.duration}</span><span>·</span><span>👶 {item.ageMin}-{item.ageMax} سنة</span>
-                    {item.audioUrl && <><span>·</span><span>🎙️ صوت</span></>}
-                    {item.isPremium && <><span>·</span><span className="text-amber-500 font-semibold">👑 مميز</span></>}
-                  </div>
-                </div>
-                <span className="text-gray-300 text-lg flex-shrink-0">←</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+                </span>
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="font-display text-[17px] leading-[22px] truncate">{item.title}</span>
+                  <span className="text-[13px] leading-[18px] text-muted truncate">{KIND[item.category] || item.subtitle} · {item.duration}</span>
+                </span>
+                {locked ? (
+                  <span className="flex-none flex items-center gap-1 h-7 px-2.5 bg-butter rounded-full text-xs font-bold"><LockIcon size={14} />بلس</span>
+                ) : (
+                  <span className="flex-none flex items-center justify-center w-11 h-11 bg-sun rounded-full"><PlayIcon size={16} /></span>
+                )}
+              </Link>
+            )
+          })}
+        </div>
+      )}
 
       <MiniPlayer />
       <BottomNav />
-    </div>
+    </KidScreen>
   )
 }
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="text-4xl animate-spin">🎧</div></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-cream" />}>
       <ExploreContent />
     </Suspense>
   )

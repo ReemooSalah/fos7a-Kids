@@ -3,25 +3,32 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { badges, levels } from '@/lib/data'
-import { arabicLetters } from '@/lib/letters'
 import BottomNav from '@/components/BottomNav'
 import MiniPlayer from '@/components/MiniPlayer'
-import { getBadges, getDailyLogs, getHistory, getLearn, getLetterProgress, getProfile, getStars, isPremiumActive, type ChildProfile, type LearnProgress } from '@/lib/store'
+import Mascot from '@/components/ui/Mascot'
+import { CheckIcon, HeartIcon, LockIcon, StarIcon } from '@/components/ui/icons'
+import { KidHeader, KidScreen, SectionTitle } from '@/components/ui/Kid'
+import { getBadges, getDailyLogs, getLetterProgress, getProfile, getStars, type ChildProfile } from '@/lib/store'
+
+// أيام متتالية فيها نشاط مسجّل حتى اليوم
+function streakDays(): number {
+  const days = new Set(getDailyLogs().map(l => l.date))
+  let n = 0
+  const d = new Date()
+  while (days.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1) }
+  return n
+}
 
 export default function RewardsPage() {
   const [stars, setStars] = useState(0)
   const [unlocked, setUnlocked] = useState<string[]>([])
   const [profile, setProfile] = useState<ChildProfile | null>(null)
-  const [letters, setLetters] = useState({ learned: 0, written: 0 })
-  const [listened, setListened] = useState(0)
   const [today, setToday] = useState({ listened: false, played: false, letter: false })
-  const [premium, setPremium] = useState(false)
-  const [learn, setLearn] = useState<LearnProgress | null>(null)
+  const [streak, setStreak] = useState(0)
 
   useEffect(() => {
-    setStars(getStars()); setUnlocked(getBadges()); setProfile(getProfile()); setLearn(getLearn())
-    const lp = getLetterProgress(); setLetters({ learned: lp.learned.length, written: lp.written.length })
-    setListened(getHistory().length); setPremium(isPremiumActive())
+    setStars(getStars()); setUnlocked(getBadges()); setProfile(getProfile()); setStreak(streakDays())
+    const lp = getLetterProgress()
     const t = new Date().toISOString().slice(0, 10)
     const log = getDailyLogs().find(l => l.date === t)
     setToday({ listened: !!log, played: parseInt(localStorage.getItem('fos7a_game_wins') || '0', 10) > 0, letter: lp.learned.length > 0 })
@@ -32,94 +39,69 @@ export default function RewardsPage() {
   const pct = next ? ((stars - current.minStars) / (next.minStars - current.minStars)) * 100 : 100
 
   const DAILY = [
-    { text: 'استمع لقصة', done: today.listened, stars: 10, href: '/prophets' },
+    { text: 'استمع إلى قصة', done: today.listened, stars: 10, href: '/prophets' },
     { text: 'تعلّم حرفاً جديداً', done: today.letter, stars: 15, href: '/letters' },
     { text: 'العب لعبة واحدة', done: today.played, stars: 15, href: '/games' },
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-36">
-      <div className="px-5 pt-12 pb-8 text-white" style={{ background: 'linear-gradient(180deg, #5C35BF, #2D1B69)' }}>
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-bold">حسابي</h1>
-          <Link href="/settings" className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center btn-press">⚙️</Link>
-        </div>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-3xl">{profile?.avatar || '⭐'}</div>
-          <div>
-            <p className="font-black text-lg">{profile?.childName || 'صديقي'}</p>
-            <p className="text-white/60 text-xs">{profile?.age ? `${profile.age} سنوات · ` : ''}{premium ? '👑 مشترك مميز' : 'حساب مجاني'}</p>
+    <KidScreen>
+      <KidHeader title="إنجازاتي" back={false} />
+
+      <div className="flex items-center gap-3.5 mt-2 min-h-[118px] px-4 py-3.5 bg-white rounded-[30px] shadow-lift">
+        <span className="flex-none flex items-center justify-center w-[84px] h-[84px] bg-butter rounded-[28px]"><Mascot size={68} /></span>
+        <div className="flex-1 min-w-0 flex flex-col gap-1">
+          <p className="font-display text-[21px] leading-[26px] truncate">{profile?.childName || 'صديقي'} · {current.name}</p>
+          <div className="h-3 bg-mist rounded-md overflow-hidden" role="progressbar" aria-label={next ? `التقدّم نحو مستوى ${next.name}` : 'أعلى مستوى'} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full bg-sun rounded-md transition-all" style={{ width: `${pct}%` }} />
           </div>
-        </div>
-        <div className="bg-white/10 rounded-3xl p-5">
-          <div className="flex items-center justify-between mb-3">
-            <div><p className="text-white/70 text-xs">نجومي</p><div className="flex items-center gap-2 mt-0.5"><span className="text-3xl">⭐</span><span className="text-4xl font-bold">{stars}</span></div></div>
-            <div className="text-center"><div className="text-3xl">{current.emoji}</div><p className="text-white/70 text-xs mt-1">{current.name}</p></div>
-          </div>
-          {next && (
-            <>
-              <div className="flex justify-between text-xs text-white/60 mb-1"><span>المستوى التالي: {next.name}</span><span>{next.minStars - stars} نجمة متبقية</span></div>
-              <div className="h-2 bg-white/20 rounded-full"><div className="h-2 rounded-full transition-all" style={{ width: `${pct}%`, background: '#F5A623' }} /></div>
-            </>
-          )}
+          <p className="text-[13px] leading-[18px] text-muted">{next ? `تحتاج ${next.minStars - stars} نجمة لتصل إلى «${next.name}»` : 'وصلت لأعلى مستوى!'}</p>
         </div>
       </div>
 
-      <div className="px-5 py-5 space-y-5">
-        <div className="grid grid-cols-3 gap-3">
-          {[{ l: 'حروف عربية', v: `${letters.learned}/28`, e: '🔤' }, { l: 'English', v: `${learn?.english.learned.length ?? 0}/26`, e: '🔠' }, { l: 'أرقام', v: `${learn?.numbers.filter(k => +k <= 20).length ?? 0}/21`, e: '🔢' }, { l: 'مسائل صحيحة', v: learn?.math.correct ?? 0, e: '🧮' }, { l: 'دول', v: learn?.countries.length ?? 0, e: '🌍' }, { l: 'قصص سمعتها', v: listened, e: '🎧' }].map(s => (
-            <div key={s.l} className="bg-white rounded-2xl p-3 text-center shadow-sm"><div className="text-2xl">{s.e}</div><p className="font-black text-gray-800 text-lg">{s.v}</p><p className="text-gray-400 text-[10px] leading-tight">{s.l}</p></div>
-          ))}
-        </div>
-
-        <div>
-          <h2 className="font-bold text-gray-800 text-base mb-3">تحديات اليوم</h2>
-          <div className="space-y-2">
-            {DAILY.map((d, i) => (
-              <Link key={i} href={d.href} className={`flex items-center gap-3 p-3 rounded-2xl ${d.done ? 'bg-green-50' : 'bg-white'} shadow-sm btn-press`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm ${d.done ? 'bg-green-400 text-white' : 'bg-gray-100 text-gray-400'}`}>{d.done ? '✓' : i + 1}</div>
-                <p className={`flex-1 text-sm font-medium ${d.done ? 'text-green-700 line-through' : 'text-gray-700'}`}>{d.text}</p>
-                <div className="flex items-center gap-0.5 text-xs text-amber-600 font-semibold"><span>⭐</span>{d.stars}</div>
-              </Link>
-            ))}
+      <div className="grid grid-cols-3 gap-2 mt-2.5">
+        {[{ v: stars, l: 'نجمة', bg: '#FFE9B0' }, { v: `${unlocked.length} / ${badges.length}`, l: 'شارة', bg: '#FFD6E0' }, { v: streak, l: 'أيام متتالية', bg: '#BFE6F7' }].map(s => (
+          <div key={s.l} className="flex flex-col items-center justify-center h-[60px] rounded-[22px]" style={{ background: s.bg }}>
+            <span className="font-display text-xl leading-6">{s.v}</span>
+            <span className="text-xs leading-[14px] font-bold">{s.l}</span>
           </div>
-        </div>
-
-        <div>
-          <h2 className="font-bold text-gray-800 text-base mb-3">شاراتي ({unlocked.length}/{badges.length})</h2>
-          <div className="grid grid-cols-4 gap-3">
-            {badges.map(b => {
-              const u = unlocked.includes(b.id)
-              return (
-                <div key={b.id} title={b.description} className={`flex flex-col items-center p-2 rounded-2xl ${u ? 'bg-white shadow-sm' : 'bg-gray-100'}`}>
-                  <div className={`text-3xl mb-1 ${u ? '' : 'grayscale opacity-40'}`}>{b.emoji}</div>
-                  <p className={`text-[10px] text-center leading-tight ${u ? 'text-gray-700' : 'text-gray-400'}`}>{b.name}</p>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div>
-          <h2 className="font-bold text-gray-800 text-base mb-3">مستويات التقدم</h2>
-          <div className="space-y-2">
-            {levels.map(l => (
-              <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl ${stars >= l.minStars ? 'bg-white shadow-sm' : 'bg-gray-50'}`}>
-                <span className={`text-2xl ${stars >= l.minStars ? '' : 'grayscale opacity-40'}`}>{l.emoji}</span>
-                <div className="flex-1"><p className={`text-sm font-semibold ${stars >= l.minStars ? 'text-gray-800' : 'text-gray-400'}`}>{l.name}</p><p className="text-xs text-gray-400">من {l.minStars} نجمة</p></div>
-                {stars >= l.minStars && <span className="text-green-400 text-sm">✓</span>}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <Link href="/library" className="block bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3 btn-press">
-          <span className="text-2xl">📚</span><span className="flex-1 font-bold text-gray-800">مكتبتي: المفضلة والمحفوظات</span><span className="text-gray-300">←</span>
-        </Link>
+        ))}
       </div>
+
+      <SectionTitle>تحديات اليوم</SectionTitle>
+      <div className="flex flex-col gap-2">
+        {DAILY.map(d => (
+          <Link key={d.text} href={d.href} className={`flex items-center gap-3 h-[52px] px-3 rounded-[22px] shadow-[0_6px_16px_rgba(58,45,99,0.08)] btn-press ${d.done ? 'bg-mint' : 'bg-white'}`}>
+            <span className={`flex-none flex items-center justify-center w-7 h-7 rounded-full ${d.done ? 'bg-white' : 'border-[2.5px] border-[#C9BFE6]'}`} aria-hidden="true">{d.done && <CheckIcon />}</span>
+            <span className={`flex-1 min-w-0 font-bold text-base leading-[22px] ${d.done ? 'line-through' : ''}`}>{d.text}</span>
+            <span className="flex items-center gap-1 font-display text-sm px-2.5 h-[30px] bg-butter rounded-full">+{d.stars}<StarIcon size={14} /></span>
+          </Link>
+        ))}
+      </div>
+
+      <SectionTitle end={`${unlocked.length} / ${badges.length}`}>الشارات</SectionTitle>
+      <div className="grid grid-cols-6 gap-2" role="list">
+        {badges.map(b => {
+          const u = unlocked.includes(b.id)
+          return (
+            <span key={b.id} role="listitem" title={b.description} aria-label={u ? `شارة: ${b.name}` : `شارة مقفلة: ${b.description}`}
+              className={`flex items-center justify-center h-12 rounded-[18px] ${u ? 'bg-white shadow-card text-2xl' : 'bg-sand'}`}>
+              {u ? b.emoji : <LockIcon size={20} color="#6B6290" />}
+            </span>
+          )
+        })}
+      </div>
+
+      <Link href="/library" className="flex items-center gap-3 mt-3 h-14 px-4 bg-lilac rounded-3xl btn-press">
+        <HeartIcon />
+        <span className="flex-1 flex flex-col">
+          <span className="font-display text-[17px] leading-[22px]">مكتبتي</span>
+          <span className="text-xs leading-4">المفضلة والمحفوظات</span>
+        </span>
+      </Link>
 
       <MiniPlayer />
       <BottomNav />
-    </div>
+    </KidScreen>
   )
 }

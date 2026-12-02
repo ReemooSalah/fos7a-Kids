@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import Mascot from '@/components/ui/Mascot'
 
 export default function SplashPage() {
   const router = useRouter()
@@ -20,32 +21,20 @@ export default function SplashPage() {
   }, [router])
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center"
-      style={{ background: 'linear-gradient(135deg, #1E0A4A 0%, #2D1B69 40%, #5C35BF 100%)' }}
-    >
-      <div className="flex flex-col items-center gap-6">
-        <div className="relative">
-          <div
-            className="w-32 h-32 rounded-3xl flex items-center justify-center shadow-2xl"
-            style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)' }}
-          >
-            <span className="text-7xl">🎧</span>
-          </div>
-          <div className="absolute inset-0 rounded-3xl pulse-ring" style={{ border: '2px solid rgba(255,255,255,0.3)' }} />
-        </div>
-        <div className="text-center">
-          <h1 className="text-5xl font-black text-white mb-1" style={{ letterSpacing: '2px' }}>فُسحة</h1>
-          <p className="text-white/70 text-lg font-medium">تعلّم، استمع، العب</p>
-        </div>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-sun text-ink relative overflow-hidden">
+      <svg viewBox="0 0 390 200" className="absolute bottom-0 left-0 w-full" aria-hidden="true">
+        <path d="M0 120 Q100 80 200 112 T390 96 V200 H0z" fill="#FF9F1C" />
+        <path d="M0 150 Q100 122 200 146 T390 140 V200 H0z" fill="#E88400" />
+      </svg>
+      <div className="relative flex flex-col items-center gap-2">
+        <div className="bounce-in"><Mascot size={170} /></div>
+        <h1 className="font-display text-6xl leading-[72px]">فُسحة</h1>
+        <p className="text-lg font-bold">تعلّم، استمع، العب</p>
         <div className="flex gap-2 mt-4">
           {[0, 1, 2].map(i => (
-            <div key={i} className="w-2 h-2 rounded-full bg-white/60" style={{ animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }} />
+            <div key={i} className="w-2.5 h-2.5 rounded-full bg-ink" style={{ animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }} />
           ))}
         </div>
-      </div>
-      <div className="absolute bottom-12 text-center">
-        <p className="text-white/50 text-sm">منصة تعليمية صوتية للأطفال</p>
       </div>
       <style jsx>{`
         @keyframes pulse {
