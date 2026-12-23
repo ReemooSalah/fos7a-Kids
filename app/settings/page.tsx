@@ -5,14 +5,31 @@ import { useRouter } from 'next/navigation'
 import BottomNav from '@/components/BottomNav'
 import MiniPlayer from '@/components/MiniPlayer'
 import PageHeader from '@/components/PageHeader'
-import { getVoiceSettings, loadVoices, saveVoiceSettings, speak, speechSupported } from '@/lib/speech'
+import { getVoiceSettings, loadVoices, saveVoiceSettings, speak, speechSupported, canInstallVoices, installVoices, type AppVoice } from '@/lib/speech'
+import { isMobileBuild } from '@/lib/native'
 import { getSubscription, getUser, type Subscription, type User } from '@/lib/store'
+
+// خارج الصفحة عمداً: لو عُرّفت بداخلها يُعاد إنشاؤها مع كل تغيير وينقطع سحب شريط السرعة
+const Row = ({ label, sub, right, onClick }: { label: string; sub?: string; right: React.ReactNode; onClick?: () => void }) => (
+  <div className={`flex items-center justify-between py-4 border-b border-gray-50 ${onClick ? 'btn-press cursor-pointer' : ''}`} onClick={onClick}>
+    <div><p className="text-gray-800 text-sm font-medium">{label}</p>{sub && <p className="text-gray-400 text-xs mt-0.5">{sub}</p>}</div>
+    {right}
+  </div>
+)
+const Toggle = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
+  <button onClick={() => onChange(!value)} className="w-12 h-6 rounded-full transition-colors relative" style={{ background: value ? '#5C35BF' : '#E5E7EB' }}>
+    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${value ? 'right-1' : 'left-1'}`} />
+  </button>
+)
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="bg-white rounded-2xl px-4 py-1"><p className="text-xs text-gray-400 pt-3 pb-1 font-semibold">{title}</p>{children}</div>
+)
 
 export default function SettingsPage() {
   const router = useRouter()
   const [notifications, setNotifications] = useState(true)
   const [safeMode, setSafeMode] = useState(true)
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [voices, setVoices] = useState<AppVoice[]>([])
   const [voiceName, setVoiceName] = useState<string | null>(null)
   const [rate, setRate] = useState(0.9)
   const [pitch, setPitch] = useState(1.1)
@@ -45,23 +62,8 @@ export default function SettingsPage() {
   const preview = () => speak('مرحباً يا صديقي! أنا صوت فسحة، هيا نتعلم معاً')
   const current = voices.find(v => v.name === voiceName)
 
-  const Row = ({ label, sub, right, onClick }: { label: string; sub?: string; right: React.ReactNode; onClick?: () => void }) => (
-    <div className={`flex items-center justify-between py-4 border-b border-gray-50 ${onClick ? 'btn-press cursor-pointer' : ''}`} onClick={onClick}>
-      <div><p className="text-gray-800 text-sm font-medium">{label}</p>{sub && <p className="text-gray-400 text-xs mt-0.5">{sub}</p>}</div>
-      {right}
-    </div>
-  )
-  const Toggle = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
-    <button onClick={() => onChange(!value)} className="w-12 h-6 rounded-full transition-colors relative" style={{ background: value ? '#5C35BF' : '#E5E7EB' }}>
-      <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all ${value ? 'right-1' : 'left-1'}`} />
-    </button>
-  )
-  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div className="bg-white rounded-2xl px-4 py-1"><p className="text-xs text-gray-400 pt-3 pb-1 font-semibold">{title}</p>{children}</div>
-  )
-
   return (
-    <div className="min-h-screen bg-gray-50 pb-36">
+    <div className="min-h-screen bg-cream pb-36">
       <PageHeader title="الإعدادات" gradient={false} />
 
       <div className="px-5 mt-4 space-y-3">
@@ -70,7 +72,7 @@ export default function SettingsPage() {
           <Row label="الاشتراك" sub={sub?.verified && sub.plan !== 'free' ? `${sub.plan === 'family' ? 'عائلي' : 'مميز'} · حتى ${new Date(sub.until).toLocaleDateString('ar-EG')}` : 'حساب مجاني'}
             right={<button onClick={() => router.push('/subscription')} className="text-sm font-semibold" style={{ color: '#5C35BF' }}>{sub?.verified && sub.plan !== 'free' ? 'إدارة' : 'ترقية 👑'}</button>} />
           <Row label="لوحة الوالدين" sub="تقارير الاستماع والتعلم" right={<button onClick={() => router.push('/parent-dashboard')} className="text-sm font-semibold" style={{ color: '#5C35BF' }}>فتح</button>} />
-          <Row label="لوحة التحكم (المحتوى)" sub="رفع قصص وأصوات جديدة" right={<button onClick={() => router.push('/admin')} className="text-sm font-semibold" style={{ color: '#5C35BF' }}>🔐 دخول</button>} />
+          {!isMobileBuild && <Row label="لوحة التحكم (المحتوى)" sub="رفع قصص وأصوات جديدة" right={<button onClick={() => router.push('/admin')} className="text-sm font-semibold" style={{ color: '#5C35BF' }}>🔐 دخول</button>} />}
         </Section>
 
         <Section title="🗣️ صوت القراءة">
@@ -99,6 +101,9 @@ export default function SettingsPage() {
                 <div className="flex justify-between text-sm mb-1"><span className="text-gray-800 font-medium">طبقة الصوت</span><span className="text-gray-400 text-xs">{pitch.toFixed(1)}</span></div>
                 <input type="range" min={0.5} max={2} step={0.1} value={pitch} onChange={e => { const p = +e.target.value; setPitch(p); saveVoiceSettings({ pitch: p }) }} className="w-full" style={{ accentColor: '#5C35BF' }} />
               </div>
+              {canInstallVoices && !voices.some(v => v.lang.toLowerCase().startsWith('ar')) && (
+                <button onClick={installVoices} className="w-full mt-3 py-3 rounded-xl font-bold text-sm btn-press bg-butter text-ink">الصوت العربي غير موجود في الجوال، اضغط لتنزيله</button>
+              )}
               <button onClick={preview} className="w-full my-3 py-3 rounded-xl text-white font-bold text-sm btn-press" style={{ background: '#5C35BF' }}>🔊 جرّب الصوت</button>
             </>
           )}
@@ -110,7 +115,7 @@ export default function SettingsPage() {
         </Section>
 
         <Section title="عن التطبيق">
-          <Row label="الإصدار" right={<span className="text-gray-400 text-sm">0.2.0</span>} />
+          <Row label="الإصدار" right={<span className="text-gray-400 text-sm">0.3.0</span>} />
           <Row label="سياسة الخصوصية" right={<span className="text-gray-300 text-lg">←</span>} />
           <Row label="شروط الاستخدام" right={<span className="text-gray-300 text-lg">←</span>} />
         </Section>

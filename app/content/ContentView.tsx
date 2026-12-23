@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import BottomNav from '@/components/BottomNav'
 import MiniPlayer from '@/components/MiniPlayer'
@@ -10,8 +10,8 @@ import { categoryLabels, getCoverColors, type ContentItem } from '@/lib/data'
 import { getAllContent, loadContent } from '@/lib/contentStore'
 import { getDownloads, getFavorites, isPremiumActive, startTrack, toggleDownload, toggleFavorite } from '@/lib/store'
 
-export default function ContentDetailPage() {
-  const { id } = useParams<{ id: string }>()
+export default function ContentView() {
+  const id = useSearchParams().get('id') || ''
   const router = useRouter()
   const [items, setItems] = useState<ContentItem[]>([])
   const [isFav, setIsFav] = useState(false)
@@ -21,9 +21,11 @@ export default function ContentDetailPage() {
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    setItems(getAllContent()); loadContent().then(setItems); setPremium(isPremiumActive())
+    const local = getAllContent()
+    setItems(local); setLoaded(local.some(c => c.id === id))
+    loadContent().then(all => { setItems(all); setLoaded(true) })
+    setPremium(isPremiumActive())
     setIsFav(getFavorites().includes(id)); setIsDownloaded(getDownloads().includes(id))
-    setLoaded(true)
   }, [id])
 
   const item = items.find(c => c.id === id)
@@ -50,9 +52,9 @@ export default function ContentDetailPage() {
 
   return (
     <div className="pb-36 bg-gray-100 min-h-screen">
-      <div className="relative pt-12 pb-8 flex flex-col items-center" style={{ background: `linear-gradient(135deg, ${colors.from}, ${colors.to})` }}>
-        <button onClick={() => router.back()} className="absolute top-12 right-5 w-9 h-9 bg-black/20 rounded-full flex items-center justify-center btn-press"><span className="text-white">→</span></button>
-        <button onClick={() => setIsFav(toggleFavorite(item.id))} className="absolute top-12 left-5 w-9 h-9 bg-black/20 rounded-full flex items-center justify-center btn-press"><span className="text-lg">{isFav ? '❤️' : '🤍'}</span></button>
+      <div className="relative pt-6 pb-8 flex flex-col items-center" style={{ background: `linear-gradient(135deg, ${colors.from}, ${colors.to})` }}>
+        <button onClick={() => router.back()} className="absolute top-5 right-5 w-11 h-11 bg-black/20 rounded-full flex items-center justify-center btn-press"><span className="text-white">→</span></button>
+        <button onClick={() => setIsFav(toggleFavorite(item.id))} className="absolute top-5 left-5 w-11 h-11 bg-black/20 rounded-full flex items-center justify-center btn-press"><span className="text-lg">{isFav ? '❤️' : '🤍'}</span></button>
         <div className="w-36 h-36 bg-white/20 rounded-3xl flex items-center justify-center text-7xl shadow-xl mt-4 relative overflow-hidden">
           {item.imageUrl ? <img src={item.imageUrl} alt="" className="w-full h-full object-cover" /> : item.emoji}
           {locked && <span className="absolute -bottom-2 -left-2 w-10 h-10 rounded-full bg-white flex items-center justify-center text-xl shadow">🔒</span>}
@@ -119,7 +121,7 @@ export default function ContentDetailPage() {
               {related.map(rel => {
                 const rc = getCoverColors(rel.coverColor)
                 return (
-                  <Link key={rel.id} href={`/content/${rel.id}`} className="bg-white rounded-2xl p-3 flex items-center gap-3 btn-press shadow-sm">
+                  <Link key={rel.id} href={`/content?id=${rel.id}`} className="bg-white rounded-2xl p-3 flex items-center gap-3 btn-press shadow-sm">
                     <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{ background: `linear-gradient(135deg, ${rc.from}, ${rc.to})` }}>{rel.emoji}</div>
                     <div className="flex-1 min-w-0"><p className="font-semibold text-gray-800 text-sm truncate">{rel.title}</p><p className="text-gray-400 text-xs">{rel.duration}</p></div>
                     {rel.isPremium && <span className="text-amber-500 text-xs">👑</span>}

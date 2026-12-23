@@ -22,7 +22,7 @@ export default function LibraryPage() {
   const items = ids.map(id => all.find(c => c.id === id)).filter(Boolean) as ContentItem[]
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-36">
+    <div className="min-h-screen bg-cream pb-36">
       <PageHeader title="مكتبتي 📚" gradient={false} />
       <div className="bg-white px-5 pb-0 border-b border-gray-100 flex">
         {TABS.map((t, i) => (
@@ -38,7 +38,7 @@ export default function LibraryPage() {
         ) : (
           <div className="space-y-3">
             {items.map(item => (
-              <Link key={item.id} href={`/content/${item.id}`} className="flex gap-3 items-center bg-white p-3 rounded-2xl shadow-sm btn-press">
+              <Link key={item.id} href={`/content?id=${item.id}`} className="flex gap-3 items-center bg-white p-3 rounded-2xl shadow-sm btn-press">
                 <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl flex-shrink-0" style={{ background: getColorFromGradient(item.coverColor) }}>{item.emoji}</div>
                 <div className="flex-1 min-w-0"><p className="font-semibold text-gray-800 text-sm truncate">{item.title}</p><p className="text-gray-400 text-xs mt-0.5">{item.subtitle} · {item.duration}</p></div>
                 {item.isPremium && <span className="text-xs" style={{ color: '#F5A623' }}>👑</span>}

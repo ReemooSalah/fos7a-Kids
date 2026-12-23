@@ -9,6 +9,10 @@ import { arabicLetters, spellingWords } from '@/lib/letters'
 import { CapitalsGame, EnglishListenGame, EnglishSpellGame, FlagsGame, MathRaceGame } from '@/components/games/extra'
 import { speak } from '@/lib/speech'
 import { addStars, getStars, markLetterWritten, recordGameWin } from '@/lib/store'
+import Mascot from '@/components/ui/Mascot'
+import Scene from '@/components/ui/Scene'
+import { BackIcon, StarIcon } from '@/components/ui/icons'
+import { KidHeader, KidScreen, StarPill, TINTS } from '@/components/ui/Kid'
 
 const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5)
 
@@ -16,22 +20,23 @@ const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5)
 function WinScreen({ emoji, title, sub, stars, onReplay }: { emoji: string; title: string; sub: string; stars: number; onReplay: () => void }) {
   useEffect(() => { addStars(stars); recordGameWin(); speak(title) }, [stars, title])
   return (
-    <div className="text-center py-10 bounce-in">
-      <div className="text-7xl mb-3">{emoji}</div>
-      <p className="font-black text-gray-800 text-xl mb-1">{title}</p>
-      <p className="text-gray-500 text-sm mb-2">{sub}</p>
-      <p className="text-amber-500 font-bold text-lg mb-5">+{stars} ⭐</p>
-      <button onClick={onReplay} className="text-white px-8 py-3 rounded-2xl font-bold btn-press" style={{ background: '#5C35BF' }}>العب مجدداً</button>
+    <div className="text-center py-8 bounce-in">
+      <div className="mx-auto w-fit"><Mascot size={140} explorer /></div>
+      <div className="text-5xl mt-1" aria-hidden="true">{emoji}</div>
+      <p className="font-display text-[28px] leading-9 mt-1">{title}</p>
+      <p className="text-muted text-base mb-3">{sub}</p>
+      <div className="mx-auto w-fit flex items-center gap-1.5 h-12 px-5 bg-butter rounded-full font-display text-2xl mb-5">+{stars} <StarIcon size={26} /></div>
+      <button onClick={onReplay} className="w-full h-[58px] rounded-full bg-ink text-white font-display text-xl btn-press">العب مجدداً</button>
     </div>
   )
 }
 
 function GameHeader({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between mb-5">
-      <button onClick={onBack} className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center btn-press">→</button>
-      <h2 className="font-black text-gray-800">{title}</h2>
-      <div className="text-xs text-gray-400 min-w-[40px] text-left">{right}</div>
+    <div className="flex items-center justify-between gap-3 mb-5">
+      <button onClick={onBack} aria-label="رجوع" className="flex-none w-11 h-11 rounded-full bg-white shadow-soft flex items-center justify-center btn-press"><BackIcon /></button>
+      <h2 className="flex-1 font-display text-2xl leading-8 truncate">{title}</h2>
+      <div className="flex-none text-sm font-bold text-muted min-w-[40px] text-left">{right}</div>
     </div>
   )
 }
@@ -288,17 +293,17 @@ function CountGame({ onBack }: { onBack: () => void }) {
 
 // ── القائمة ──────────────────────────────────────────────
 const GAMES = [
-  { id: 'order', title: 'ترتيب الحروف', desc: 'رتّب الحروف حسب الهجاء', emoji: '🔀', color: '#5C35BF', stars: 25, tag: 'حروف' },
-  { id: 'spell', title: 'كوّن الكلمة', desc: 'رتّب الحروف لتكوين كلمة', emoji: '🧩', color: '#16a34a', stars: 30, tag: 'حروف' },
-  { id: 'trace', title: 'اكتب الحرف', desc: 'تتبّع الحرف بإصبعك', emoji: '✏️', color: '#db2777', stars: 30, tag: 'حروف' },
-  { id: 'listen', title: 'أي حرف تسمع؟', desc: 'استمع واختر الحرف الصحيح', emoji: '👂', color: '#0891b2', stars: 24, tag: 'حروف' },
-  { id: 'memory', title: 'بطاقات الذاكرة', desc: 'اوجد أزواج البطاقات', emoji: '🃏', color: '#7c3aed', stars: 20, tag: 'تركيز' },
-  { id: 'count', title: 'عدّ واختر', desc: 'عدّ الأشياء واختر الرقم', emoji: '🔢', color: '#ea580c', stars: 20, tag: 'أرقام' },
-  { id: 'mathrace', title: 'سباق الحساب', desc: 'حل أسرع ما يمكن', emoji: '🏎️', color: '#059669', stars: 24, tag: 'حساب' },
-  { id: 'enlisten', title: 'Which letter?', desc: 'استمع واختر الحرف الإنجليزي', emoji: '👂', color: '#2563eb', stars: 24, tag: 'English' },
-  { id: 'enspell', title: 'Spell it!', desc: 'كوّن الكلمة الإنجليزية', emoji: '🔠', color: '#1d4ed8', stars: 30, tag: 'English' },
-  { id: 'capitals', title: 'ما العاصمة؟', desc: 'اختر عاصمة الدولة', emoji: '🏛️', color: '#0ea5e9', stars: 32, tag: 'دول' },
-  { id: 'flags', title: 'علم مَن؟', desc: 'تعرّف على أعلام الدول', emoji: '🚩', color: '#0284c7', stars: 32, tag: 'دول' },
+  { id: 'order', glyph: 'أ ب ت', title: 'ترتيب الحروف', desc: 'رتّب الحروف حسب الهجاء', emoji: '🔀', color: '#5C35BF', stars: 25, tag: 'حروف' },
+  { id: 'spell', glyph: 'ك ت ب', title: 'كوّن الكلمة', desc: 'رتّب الحروف لتكوين كلمة', emoji: '🧩', color: '#16a34a', stars: 30, tag: 'حروف' },
+  { id: 'trace', glyph: 'ـبـ', title: 'اكتب الحرف', desc: 'تتبّع الحرف بإصبعك', emoji: '✏️', color: '#db2777', stars: 30, tag: 'حروف' },
+  { id: 'listen', glyph: '؟', title: 'أي حرف تسمع؟', desc: 'استمع واختر الحرف الصحيح', emoji: '👂', color: '#0891b2', stars: 24, tag: 'حروف' },
+  { id: 'memory', glyph: 'أ = أ', title: 'بطاقات الذاكرة', desc: 'اوجد أزواج البطاقات', emoji: '🃏', color: '#7c3aed', stars: 20, tag: 'تركيز' },
+  { id: 'count', glyph: '123', title: 'عدّ واختر', desc: 'عدّ الأشياء واختر الرقم', emoji: '🔢', color: '#ea580c', stars: 20, tag: 'أرقام' },
+  { id: 'mathrace', glyph: '+ ×', title: 'سباق الحساب', desc: 'حل أسرع ما يمكن', emoji: '🏎️', color: '#059669', stars: 24, tag: 'حساب' },
+  { id: 'enlisten', glyph: 'ABC', title: 'Which letter?', desc: 'استمع واختر الحرف الإنجليزي', emoji: '👂', color: '#2563eb', stars: 24, tag: 'English' },
+  { id: 'enspell', glyph: 'Aa', title: 'Spell it!', desc: 'كوّن الكلمة الإنجليزية', emoji: '🔠', color: '#1d4ed8', stars: 30, tag: 'English' },
+  { id: 'capitals', glyph: 'ع', title: 'ما العاصمة؟', desc: 'اختر عاصمة الدولة', emoji: '🏛️', color: '#0ea5e9', stars: 32, tag: 'دول' },
+  { id: 'flags', glyph: '🇸🇩', title: 'علم مَن؟', desc: 'تعرّف على أعلام الدول', emoji: '🚩', color: '#0284c7', stars: 32, tag: 'دول' },
 ]
 
 function GamesContent() {
@@ -308,7 +313,7 @@ function GamesContent() {
   useEffect(() => { setStars(getStars()) }, [active])
 
   const back = () => { setActive(null); setStars(getStars()) }
-  const wrap = (el: React.ReactNode) => <div className="min-h-screen bg-gray-50 px-5 pt-12 pb-36">{el}<MiniPlayer /><BottomNav /></div>
+  const wrap = (el: React.ReactNode) => <KidScreen>{el}<MiniPlayer /><BottomNav /></KidScreen>
   if (active === 'order') return wrap(<OrderGame onBack={back} />)
   if (active === 'spell') return wrap(<SpellGame onBack={back} />)
   if (active === 'trace') return wrap(<TraceGame onBack={back} />)
@@ -321,33 +326,39 @@ function GamesContent() {
   if (active === 'capitals') return wrap(<CapitalsGame onBack={back} />)
   if (active === 'flags') return wrap(<FlagsGame onBack={back} />)
 
+  // تحدّي اليوم: لعبة مختلفة كل يوم
+  const daily = GAMES[new Date().getDate() % GAMES.length]
+
   return (
-    <div className="min-h-screen bg-gray-50 pb-36">
-      <div className="px-5 pt-12 pb-6" style={{ background: 'linear-gradient(135deg, #1E0A4A, #5C35BF)' }}>
-        <div className="flex justify-between items-center">
-          <div><h1 className="text-2xl font-black text-white">الألعاب 🎮</h1><p className="text-white/60 text-sm">العب وتعلّم واجمع النجوم</p></div>
-          <div className="flex items-center gap-1 bg-white/20 px-3 py-1.5 rounded-full"><span>⭐</span><span className="font-bold text-white text-sm">{stars}</span></div>
-        </div>
-      </div>
-      <div className="px-5 py-5 space-y-3">
-        {GAMES.map(g => (
-          <button key={g.id} onClick={() => setActive(g.id)} className="btn-press w-full bg-white rounded-3xl p-4 shadow-sm text-right flex gap-4 items-center">
-            <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-4xl flex-shrink-0" style={{ backgroundColor: g.color + '20' }}>{g.emoji}</div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2"><p className="font-bold text-gray-800">{g.title}</p><span className="text-[10px] px-2 py-0.5 rounded-full font-bold" style={{ background: g.color + '20', color: g.color }}>{g.tag}</span></div>
-              <p className="text-gray-400 text-xs mt-0.5">{g.desc}</p>
-              <p className="text-amber-600 text-xs font-semibold mt-1">⭐ حتى {g.stars} نجمة</p>
-            </div>
-            <span className="text-gray-300 text-xl">←</span>
+    <KidScreen>
+      <KidHeader title="ألعاب" subtitle="العب وتعلّم واجمع النجوم" back={false} right={<StarPill stars={stars} />} />
+
+      <button type="button" onClick={() => setActive(daily.id)} className="relative block w-full mt-3 h-[136px] rounded-[30px] overflow-hidden shadow-sun btn-press text-right">
+        <Scene variant="sun" />
+        <span className="absolute right-[18px] top-3.5 flex flex-col gap-1.5 items-start">
+          <span className="text-xs font-bold leading-[22px] px-2.5 bg-white rounded-[11px]">تحدّي اليوم · حتى {daily.stars} نجمة</span>
+          <span className="font-display text-2xl leading-[30px]">{daily.title}</span>
+          <span className="flex items-center h-[34px] px-4 bg-ink text-white rounded-full font-display text-sm">ابدأ التحدّي</span>
+        </span>
+        <span className="absolute left-3.5 bottom-1.5"><Mascot size={76} /></span>
+      </button>
+
+      <div className="grid grid-cols-2 gap-3 mt-3.5">
+        {GAMES.map((g, i) => (
+          <button key={g.id} type="button" onClick={() => setActive(g.id)} className="flex flex-col gap-1 min-h-[196px] p-2.5 pb-3 bg-white rounded-[28px] shadow-card btn-press text-right">
+            <span className="flex items-center justify-center w-full h-[92px] rounded-[22px] glyph text-[30px]" style={{ background: TINTS[i % 6] }} aria-hidden="true" dir={g.tag === 'English' ? 'ltr' : undefined}>{g.glyph}</span>
+            <span className="font-display text-lg leading-6 mt-1">{g.title}</span>
+            <span className="text-[13px] leading-[18px] text-muted">{g.desc}</span>
+            <span className="mt-auto flex items-center gap-1 text-xs font-bold"><StarIcon size={14} /> حتى {g.stars}</span>
           </button>
         ))}
       </div>
       <MiniPlayer />
       <BottomNav />
-    </div>
+    </KidScreen>
   )
 }
 
 export default function GamesPage() {
-  return <Suspense fallback={<div className="min-h-screen bg-gray-50" />}><GamesContent /></Suspense>
+  return <Suspense fallback={<div className="min-h-screen bg-cream" />}><GamesContent /></Suspense>
 }
