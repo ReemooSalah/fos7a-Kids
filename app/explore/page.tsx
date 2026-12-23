@@ -10,7 +10,8 @@ import { LockIcon, PlayIcon, SearchIcon } from '@/components/ui/icons'
 import { KidHeader, KidScreen, SectionTitle, TINTS } from '@/components/ui/Kid'
 import { type ContentItem } from '@/lib/data'
 import { getAllContent, loadContent } from '@/lib/contentStore'
-import { isPremiumActive } from '@/lib/store'
+import { AGE_BANDS, inBand } from '@/lib/ages'
+import { getProfile, isPremiumActive } from '@/lib/store'
 
 const CATEGORIES = [
   { id: 'all', label: 'الكل' },
@@ -19,23 +20,31 @@ const CATEGORIES = [
   { id: 'nasheeds', label: 'أناشيد' },
   { id: 'quran', label: 'قرآن' },
   { id: 'podcast', label: 'بودكاست' },
+  { id: 'lessons', label: 'دروس' },
 ]
 
-const KIND: Record<string, string> = { prophets: 'قصص الأنبياء', stories: 'قصص', nasheeds: 'أناشيد', quran: 'قرآن', podcast: 'بودكاست' }
+const KIND: Record<string, string> = { prophets: 'قصص الأنبياء', stories: 'قصص', nasheeds: 'أناشيد', quran: 'قرآن', podcast: 'بودكاست', lessons: 'دروس' }
 
 function ExploreContent() {
   const searchParams = useSearchParams()
   const [category, setCategory] = useState(searchParams.get('category') || 'all')
   const [q, setQ] = useState('')
+  const [age, setAge] = useState('all')
   const [items, setItems] = useState<ContentItem[]>([])
   const [premium, setPremium] = useState(false)
 
-  useEffect(() => { setItems(getAllContent()); loadContent().then(setItems); setPremium(isPremiumActive()) }, [])
+  useEffect(() => { setItems(getAllContent()); loadContent().then(setItems); setPremium(isPremiumActive())
+    // نبدأ بعمر الطفل المسجّل، ويقدر يفتح كل الأعمار
+    const childAge = getProfile()?.age
+    setAge(AGE_BANDS.find(b => childAge && childAge >= b.min && childAge <= b.max)?.id ?? 'all')
+  }, [])
 
   const query = q.trim()
+  const band = AGE_BANDS.find(b => b.id === age)
   const filtered = items.filter(item => {
     if (item.category === 'letters') return false
     if (category !== 'all' && item.category !== category) return false
+    if (band && !query && !inBand(item, band)) return false
     if (query && !`${item.title} ${item.subtitle ?? ''}`.includes(query)) return false
     return true
   })
@@ -68,6 +77,15 @@ function ExploreContent() {
             </button>
           )
         })}
+      </div>
+
+      <div className="flex gap-2 mt-2 overflow-x-auto -mx-[18px] px-[18px] pb-1" role="group" aria-label="العمر">
+        {[{ id: 'all', label: 'كل الأعمار' }, ...AGE_BANDS].map(b => (
+          <button key={b.id} type="button" onClick={() => setAge(b.id)} aria-pressed={age === b.id}
+            className={`flex-none h-11 px-4 rounded-full text-[14px] font-bold btn-press ${age === b.id ? 'bg-sun' : 'bg-white/70 text-muted'}`}>
+            {b.label}
+          </button>
+        ))}
       </div>
 
       <div className="relative mt-3 h-[110px] rounded-[28px] overflow-hidden">
