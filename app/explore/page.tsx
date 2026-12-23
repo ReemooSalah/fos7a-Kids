@@ -86,7 +86,7 @@ function ExploreContent() {
           {list.map((item, i) => {
             const locked = item.isPremium && !premium
             return (
-              <Link key={item.id} href={`/content/${item.id}`} className="flex items-center gap-3 min-h-[68px] py-2.5 px-3 bg-white rounded-3xl shadow-card btn-press">
+              <Link key={item.id} href={`/content?id=${item.id}`} className="flex items-center gap-3 min-h-[68px] py-2.5 px-3 bg-white rounded-3xl shadow-card btn-press">
                 <span className="relative flex-none flex items-center justify-center w-12 h-12 rounded-2xl text-2xl overflow-hidden" style={{ background: TINTS[(i + 3) % 6] }} aria-hidden="true">
                   {item.imageUrl ? <img src={item.imageUrl} alt="" className="w-full h-full object-cover" /> : item.emoji}
                 </span>

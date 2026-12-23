@@ -30,7 +30,7 @@ export default function SetupPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-100">
-      <div className="pt-12 pb-6 px-6" style={{ background: 'linear-gradient(135deg, #1E0A4A, #5C35BF)' }}>
+      <div className="pt-5 pb-6 px-6" style={{ background: 'linear-gradient(135deg, #1E0A4A, #5C35BF)' }}>
         <div className="flex gap-2 mb-6">
           {[1, 2, 3].map(s => (
             <div key={s} className="flex-1 h-1.5 rounded-full transition-all duration-300" style={{ background: s <= step ? '#F5A623' : 'rgba(255,255,255,0.3)' }} />
@@ -64,16 +64,16 @@ export default function SetupPage() {
 
         {step === 2 && (
           <div className="text-center">
-            <div className="text-8xl mb-6">{age === 0 ? '🤔' : age <= 4 ? '👶' : age <= 7 ? '🧒' : age <= 10 ? '👦' : '🧑'}</div>
+            <div className="text-8xl mb-6">{age === 0 ? '🤔' : age <= 4 ? '👶' : age <= 7 ? '🧒' : '👦'}</div>
             <div className="grid grid-cols-3 gap-3">
-              {[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(a => (
+              {[2, 3, 4, 5, 6, 7, 8, 9, 10].map(a => (
                 <button key={a} onClick={() => setAge(a)} className="py-4 rounded-2xl font-bold text-xl btn-press"
                   style={{ background: age === a ? '#5C35BF' : 'white', color: age === a ? 'white' : '#374151', boxShadow: age === a ? '0 4px 20px rgba(92,53,191,0.4)' : '0 2px 8px rgba(0,0,0,0.06)' }}>
                   {a}
                 </button>
               ))}
             </div>
-            {age > 0 && <p className="mt-4 text-gray-500 font-medium">{age} {age <= 10 ? 'سنوات' : 'سنة'}</p>}
+            {age > 0 && <p className="mt-4 text-gray-500 font-medium">{age === 2 ? 'سنتان' : `${age} سنوات`}</p>}
           </div>
         )}
 

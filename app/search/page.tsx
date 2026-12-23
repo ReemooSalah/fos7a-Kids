@@ -34,7 +34,7 @@ function SearchContent() {
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="px-5 pt-12 pb-4">
+      <div className="px-5 pt-5 pb-4">
         <div className="flex items-center gap-3">
           <button onClick={() => router.back()} className="text-gray-400 text-xl btn-press">→</button>
           <div className="flex-1 flex items-center gap-2 bg-gray-100 rounded-2xl px-4 py-3">
@@ -87,7 +87,7 @@ function SearchContent() {
               <div className="space-y-3">
                 <p className="text-gray-400 text-xs">{results.length} نتيجة</p>
                 {results.map(item => (
-                  <Link key={item.id} href={`/content/${item.id}`} className="flex gap-3 items-center p-3 bg-gray-50 rounded-2xl btn-press">
+                  <Link key={item.id} href={`/content?id=${item.id}`} className="flex gap-3 items-center p-3 bg-gray-50 rounded-2xl btn-press">
                     <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{ background: getColorFromGradient(item.coverColor) }}>{item.emoji}</div>
                     <div className="flex-1 min-w-0"><p className="font-semibold text-gray-800 text-sm truncate">{item.title}</p><p className="text-gray-400 text-xs">{item.subtitle} · {item.duration}</p></div>
                     {item.isPremium && <span className="text-xs" style={{ color: '#F5A623' }}>👑</span>}

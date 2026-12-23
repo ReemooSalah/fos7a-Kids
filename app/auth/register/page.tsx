@@ -5,6 +5,15 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { setUser } from '@/lib/store'
 
+// خارج الصفحة عمداً: لو عُرّف بداخلها يُعاد إنشاء الحقل مع كل حرف وتُغلق لوحة المفاتيح
+const Field = ({ label, type, value, set, placeholder, ltr }: { label: string; type: string; value: string; set: (v: string) => void; placeholder: string; ltr?: boolean }) => (
+  <div>
+    <label className="block text-sm font-semibold text-gray-600 mb-2">{label}</label>
+    <input type={type} value={value} onChange={e => set(e.target.value)} placeholder={placeholder} dir={ltr ? 'ltr' : 'rtl'}
+      className={`w-full bg-white rounded-xl px-4 py-3.5 text-gray-800 placeholder-gray-400 border border-gray-200 focus:outline-none focus:border-purple-400 text-sm ${ltr ? 'text-left' : ''}`} />
+  </div>
+)
+
 export default function RegisterPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -26,17 +35,9 @@ export default function RegisterPage() {
     router.push('/setup')
   }
 
-  const Field = ({ label, type, value, set, placeholder, ltr }: { label: string; type: string; value: string; set: (v: string) => void; placeholder: string; ltr?: boolean }) => (
-    <div>
-      <label className="block text-sm font-semibold text-gray-600 mb-2">{label}</label>
-      <input type={type} value={value} onChange={e => set(e.target.value)} placeholder={placeholder} dir={ltr ? 'ltr' : 'rtl'}
-        className={`w-full bg-white rounded-xl px-4 py-3.5 text-gray-800 placeholder-gray-400 border border-gray-200 focus:outline-none focus:border-purple-400 text-sm ${ltr ? 'text-left' : ''}`} />
-    </div>
-  )
-
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(180deg, #2D1B69 0%, #5C35BF 40%, #f3f4f6 40%)' }}>
-      <div className="pt-10 pb-6 px-6 flex items-center gap-3">
+      <div className="pt-5 pb-6 px-6 flex items-center gap-3">
         <Link href="/auth/login" className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center btn-press">
           <span className="text-white text-lg">→</span>
         </Link>

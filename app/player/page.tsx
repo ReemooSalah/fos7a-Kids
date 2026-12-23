@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { durationToSeconds, getColorFromGradient, getCoverColors, type ContentItem } from '@/lib/data'
+import { durationToSeconds, getCoverColors, type ContentItem } from '@/lib/data'
 import { getAllContent } from '@/lib/contentStore'
 import { addStars, clearTrack, getCurrentTrack, logListening, toggleFavorite, getFavorites, type CurrentTrack } from '@/lib/store'
-import { getVoiceSettings, loadVoices, pauseSpeaking, resumeSpeaking, saveVoiceSettings, speak, speechSupported, stopSpeaking } from '@/lib/speech'
+import { getVoiceSettings, loadVoices, saveVoiceSettings, speak, speechSupported, stopSpeaking, type AppVoice } from '@/lib/speech'
 
 /**
  * المشغّل: إن كان للمحتوى ملف صوتي يُشغَّل عبر <audio>،
@@ -21,63 +21,49 @@ export default function PlayerPage() {
   const [showTimer, setShowTimer] = useState(false)
   const [showVoices, setShowVoices] = useState(false)
   const [sleepMin, setSleepMin] = useState<number | null>(null)
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [voices, setVoices] = useState<AppVoice[]>([])
   const [voiceName, setVoiceName] = useState<string | null>(null)
   const [sentenceIdx, setSentenceIdx] = useState(-1)
   const [isFav, setIsFav] = useState(false)
-  const [completed, setCompleted] = useState(false)
+  const [audioFailed, setAudioFailed] = useState(false)
+  const [notice, setNotice] = useState('')
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const itemRef = useRef<ContentItem | null>(null)
   const sentences = useRef<string[]>([])
   const sentenceRef = useRef(0)
+  const progressRef = useRef(0)
+  const speedRef = useRef(1)
   const playingRef = useRef(false)
-  const startedAt = useRef<number>(0)
-  const sleepTimer = useRef<NodeJS.Timeout | null>(null)
+  const completedRef = useRef(false)
+  /** ثواني الاستماع الفعلية (بدون وقت الإيقاف) لتقرير الأهل */
+  const listenedMs = useRef(0)
+  const playStartedAt = useRef<number | null>(null)
+  const sleepTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // تحميل المسار
-  useEffect(() => {
-    const t = getCurrentTrack()
-    if (!t) { router.replace('/home'); return }
-    setTrack(t)
-    const it = getAllContent().find(c => c.id === t.id) || null
-    setItem(it)
-    setIsFav(getFavorites().includes(t.id))
-    const p = parseInt(localStorage.getItem('fos7a_progress') || '0', 10)
-    setProgress(p >= 100 ? 0 : p)
-    if (it?.body) {
-      sentences.current = it.body.split(/(?<=[.!؟?])\s+/).filter(s => s.trim())
-      const startIdx = Math.floor((p / 100) * sentences.current.length)
-      sentenceRef.current = Math.min(startIdx, sentences.current.length - 1)
-    }
-    setVoiceName(getVoiceSettings().voiceName)
-    loadVoices().then(setVoices)
-    startedAt.current = Date.now()
-    const wantPlay = localStorage.getItem('fos7a_is_playing') === 'true'
-    if (wantPlay) setTimeout(() => play(), 300)
-    return () => {
-      stopSpeaking()
-      audioRef.current?.pause()
-      if (sleepTimer.current) clearTimeout(sleepTimer.current)
-      if (t) logListening(t.id, (Date.now() - startedAt.current) / 1000)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router])
-
-  const setProg = useCallback((v: number) => {
+  const setProg = (v: number) => {
     const clamped = Math.max(0, Math.min(100, v))
+    progressRef.current = clamped
     setProgress(clamped)
     localStorage.setItem('fos7a_progress', String(Math.round(clamped)))
-  }, [])
+  }
 
-  const finish = useCallback(() => {
-    playingRef.current = false; setIsPlaying(false)
-    localStorage.setItem('fos7a_is_playing', 'false')
+  const setPlaying = (on: boolean) => {
+    if (on && playStartedAt.current === null) playStartedAt.current = Date.now()
+    if (!on && playStartedAt.current !== null) { listenedMs.current += Date.now() - playStartedAt.current; playStartedAt.current = null }
+    playingRef.current = on
+    setIsPlaying(on)
+    localStorage.setItem('fos7a_is_playing', String(on))
+  }
+
+  const finish = () => {
+    setPlaying(false)
     setProg(100); setSentenceIdx(-1)
-    if (!completed) { addStars(10); setCompleted(true) }
-  }, [completed, setProg])
+    if (!completedRef.current) { completedRef.current = true; addStars(10) }
+  }
 
-  // قراءة الجملة التالية (وضع TTS)
-  const speakNext = useCallback(() => {
+  // قراءة الجملة الحالية ثم التي تليها (عندما لا يوجد ملف صوتي)
+  const speakCurrent = () => {
     if (!playingRef.current) return
     const i = sentenceRef.current
     const list = sentences.current
@@ -85,101 +71,114 @@ export default function PlayerPage() {
     setSentenceIdx(i)
     setProg((i / list.length) * 100)
     speak(list[i], {
-      rate: getVoiceSettings().rate * speed,
-      onEnd: () => {
-        if (!playingRef.current) return
-        sentenceRef.current = i + 1
-        speakNext()
-      },
+      rate: getVoiceSettings().rate * speedRef.current,
+      onEnd: () => { sentenceRef.current = i + 1; speakCurrent() },
     })
-  }, [finish, setProg, speed])
-
-  const play = () => {
-    if (!item && !track) return
-    playingRef.current = true; setIsPlaying(true)
-    localStorage.setItem('fos7a_is_playing', 'true')
-    if (item?.audioUrl) {
-      if (!audioRef.current) {
-        const a = new Audio(item.audioUrl)
-        a.playbackRate = speed
-        a.ontimeupdate = () => { if (a.duration) setProg((a.currentTime / a.duration) * 100) }
-        a.onended = finish
-        a.onerror = () => { audioRef.current = null; if (item.body) speakNext() }
-        audioRef.current = a
-        a.currentTime = 0
-        a.addEventListener('loadedmetadata', () => { a.currentTime = (progress / 100) * a.duration }, { once: true })
-      }
-      audioRef.current.play().catch(() => {})
-      return
-    }
-    if (item?.body && speechSupported()) {
-      if (window.speechSynthesis.paused && window.speechSynthesis.speaking) { resumeSpeaking(); return }
-      speakNext()
-      return
-    }
-    // لا صوت ولا نص: محاكاة التقدّم
-    simulate()
   }
 
-  const simRef = useRef<NodeJS.Timeout | null>(null)
-  const simulate = () => {
-    if (simRef.current) clearInterval(simRef.current)
-    const total = item ? durationToSeconds(item.duration) : 180
-    simRef.current = setInterval(() => {
-      if (!playingRef.current) return
-      setProgress(prev => {
-        const next = prev + (100 / total) * speed * 0.5
-        localStorage.setItem('fos7a_progress', String(Math.round(next)))
-        if (next >= 100) { clearInterval(simRef.current!); finish(); return 100 }
-        return next
-      })
-    }, 500)
+  const playAudio = (url: string) => {
+    if (!audioRef.current) {
+      const a = new Audio(url)
+      a.ontimeupdate = () => { if (a.duration) setProg((a.currentTime / a.duration) * 100) }
+      a.onended = finish
+      a.onloadedmetadata = () => { a.playbackRate = speedRef.current; a.currentTime = (progressRef.current / 100) * a.duration }
+      // الملف لا يعمل (نت مقطوع أو رابط محذوف): نقرأ النص بدلاً منه
+      a.onerror = () => {
+        audioRef.current = null
+        if (itemRef.current?.body && speechSupported()) { setAudioFailed(true); speakCurrent() }
+        else { setPlaying(false); setNotice('تعذّر تشغيل الصوت. تأكد من الإنترنت ثم حاول مرة أخرى') }
+      }
+      audioRef.current = a
+    }
+    audioRef.current.play().catch((e: DOMException) => { if (e.name === 'NotAllowedError') setPlaying(false) })
+  }
+
+  const play = () => {
+    const it = itemRef.current
+    setNotice('')
+    if (it?.audioUrl && !audioFailed) { setPlaying(true); playAudio(it.audioUrl) }
+    else if (it?.body && speechSupported()) { setPlaying(true); speakCurrent() }
+    else setNotice('الصوت غير متوفر لهذا المحتوى حالياً')
   }
 
   const pause = () => {
-    playingRef.current = false; setIsPlaying(false)
-    localStorage.setItem('fos7a_is_playing', 'false')
+    setPlaying(false)
     audioRef.current?.pause()
-    if (item?.body && !item.audioUrl) pauseSpeaking()
+    stopSpeaking() // عند المتابعة تُعاد الجملة الحالية من بدايتها
   }
 
+  // تحميل المسار وتشغيله
+  useEffect(() => {
+    const t = getCurrentTrack()
+    if (!t) { router.replace('/home'); return }
+    const it = getAllContent().find(c => c.id === t.id) || null
+    const saved = parseInt(localStorage.getItem('fos7a_progress') || '0', 10)
+    const p = saved >= 100 ? 0 : saved
+    itemRef.current = it
+    progressRef.current = p
+    setTrack(t); setItem(it); setProgress(p)
+    setIsFav(getFavorites().includes(t.id))
+    if (it?.body) {
+      sentences.current = it.body.split(/(?<=[.!؟?])\s+/).filter(s => s.trim())
+      sentenceRef.current = Math.min(Math.floor((p / 100) * sentences.current.length), sentences.current.length - 1)
+    }
+    setVoiceName(getVoiceSettings().voiceName)
+    const wantPlay = localStorage.getItem('fos7a_is_playing') === 'true'
+    let alive = true
+    loadVoices().then(v => { if (!alive) return; setVoices(v); if (wantPlay) play() })
+    return () => {
+      alive = false
+      stopSpeaking()
+      audioRef.current?.pause()
+      audioRef.current = null
+      if (sleepTimer.current) clearTimeout(sleepTimer.current)
+      if (playStartedAt.current !== null) { listenedMs.current += Date.now() - playStartedAt.current; playStartedAt.current = null }
+      playingRef.current = false
+      if (listenedMs.current >= 1000) logListening(t.id, listenedMs.current / 1000)
+      listenedMs.current = 0
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router])
+
   const toggle = () => (isPlaying ? pause() : play())
+  const restartSpeech = () => { if (playingRef.current && !audioRef.current) speakCurrent() }
 
   const seek = (pct: number) => {
     setProg(pct)
-    if (audioRef.current && audioRef.current.duration) audioRef.current.currentTime = (pct / 100) * audioRef.current.duration
-    else if (sentences.current.length) {
-      sentenceRef.current = Math.floor((pct / 100) * sentences.current.length)
-      if (isPlaying) { stopSpeaking(); setTimeout(speakNext, 50) }
-    }
+    if (audioRef.current?.duration) audioRef.current.currentTime = (pct / 100) * audioRef.current.duration
+    sentenceRef.current = Math.min(Math.floor((pct / 100) * sentences.current.length), Math.max(0, sentences.current.length - 1))
+    restartSpeech()
   }
 
   const skip = (dir: 1 | -1) => {
-    if (sentences.current.length && !item?.audioUrl) {
+    if (sentences.current.length && !audioRef.current) {
       sentenceRef.current = Math.max(0, Math.min(sentences.current.length - 1, sentenceRef.current + dir))
-      if (isPlaying) { stopSpeaking(); setTimeout(speakNext, 50) } else setProg((sentenceRef.current / sentences.current.length) * 100)
-    } else seek(progress + dir * 10)
+      setProg((sentenceRef.current / sentences.current.length) * 100)
+      restartSpeech()
+    } else seek(Math.min(99, progressRef.current + dir * 10))
   }
 
   const changeSpeed = () => {
     const s = [0.75, 1, 1.25, 1.5]
-    const nxt = s[(s.indexOf(speed) + 1) % s.length]
-    setSpeed(nxt)
+    const nxt = s[(s.indexOf(speedRef.current) + 1) % s.length]
+    speedRef.current = nxt; setSpeed(nxt)
     if (audioRef.current) audioRef.current.playbackRate = nxt
-    else if (isPlaying) { stopSpeaking(); setTimeout(speakNext, 50) }
+    else restartSpeech()
   }
 
   const chooseVoice = (name: string) => {
     saveVoiceSettings({ voiceName: name }); setVoiceName(name); setShowVoices(false)
-    if (isPlaying && !item?.audioUrl) { stopSpeaking(); setTimeout(speakNext, 50) }
+    if (playingRef.current) restartSpeech()
     else speak('مرحباً! أنا صوتك الجديد')
   }
 
   const setSleep = (m: number | null) => {
     setSleepMin(m); setShowTimer(false)
     if (sleepTimer.current) clearTimeout(sleepTimer.current)
-    if (m) sleepTimer.current = setTimeout(() => pause(), m * 60 * 1000)
+    if (m) sleepTimer.current = setTimeout(() => { pause(); setSleepMin(null) }, m * 60 * 1000)
   }
+
+  const replay = () => { completedRef.current = false; seek(0); play() }
 
   if (!track) return <div className="min-h-screen" style={{ background: '#1E0A4A' }} />
 
@@ -190,13 +189,13 @@ export default function PlayerPage() {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: `linear-gradient(160deg, ${colors.from} 0%, #1E0A4A 55%, #0D0520 100%)` }}>
-      <div className="flex items-center justify-between px-5 pt-12 pb-4">
+      <div className="flex items-center justify-between px-5 pt-5 pb-4">
         <button onClick={() => router.back()} className="w-10 h-10 bg-black/20 rounded-full flex items-center justify-center btn-press"><span className="text-white text-xl">↓</span></button>
         <div className="text-center">
           <p className="text-white/60 text-xs">يُشغّل الآن</p>
           <p className="text-white font-bold text-sm truncate max-w-[200px]">{track.title}</p>
         </div>
-        <button onClick={() => { stopSpeaking(); audioRef.current?.pause(); clearTrack(); router.push('/home') }} className="w-10 h-10 bg-black/20 rounded-full flex items-center justify-center btn-press"><span className="text-white text-sm">✕</span></button>
+        <button onClick={() => { pause(); clearTrack(); router.push('/home') }} className="w-10 h-10 bg-black/20 rounded-full flex items-center justify-center btn-press"><span className="text-white text-sm">✕</span></button>
       </div>
 
       <div className="flex flex-col items-center px-6 mt-1 flex-1">
@@ -217,6 +216,8 @@ export default function PlayerPage() {
           <p className="text-white/40 text-[11px] mt-1">{item?.audioUrl ? '🎙️ تسجيل صوتي' : `🗣️ ${currentVoice?.name?.slice(0, 28) || 'الصوت الافتراضي'}`}</p>
         </div>
 
+        {notice && <p role="alert" className="w-full rounded-2xl p-3 mb-3 text-center text-sm font-bold text-white bg-white/15">{notice}</p>}
+
         {/* النص المقروء */}
         {item?.body && !item.audioUrl && (
           <div className="w-full rounded-2xl p-3 mb-3 max-h-24 overflow-y-auto" style={{ background: 'rgba(255,255,255,0.1)' }}>
@@ -232,11 +233,11 @@ export default function PlayerPage() {
         </div>
 
         <div className="flex items-center justify-between w-full mb-4 px-4">
-          <button className="btn-press opacity-70" onClick={() => skip(-1)}><span className="text-white text-3xl">⏮</span></button>
-          <button onClick={toggle} className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-xl btn-press">
+          <button className="btn-press opacity-70" aria-label="السابق" onClick={() => skip(-1)}><span className="text-white text-3xl">⏮</span></button>
+          <button onClick={toggle} aria-label={isPlaying ? 'إيقاف' : 'تشغيل'} className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-xl btn-press">
             <span className="text-4xl" style={{ color: colors.to }}>{isPlaying ? '⏸' : '▶'}</span>
           </button>
-          <button className="btn-press opacity-70" onClick={() => skip(1)}><span className="text-white text-3xl">⏭</span></button>
+          <button className="btn-press opacity-70" aria-label="التالي" onClick={() => skip(1)}><span className="text-white text-3xl">⏭</span></button>
         </div>
 
         <div className="flex gap-6 pb-8">
@@ -292,14 +293,14 @@ export default function PlayerPage() {
       )}
 
       {progress >= 100 && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 max-w-[390px] mx-auto">
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
           <div className="bg-white rounded-3xl p-8 mx-6 text-center bounce-in">
             <div className="text-6xl mb-4">🎉</div>
             <h2 className="text-2xl font-black text-gray-800 mb-2">أحسنت!</h2>
             <p className="text-gray-500 mb-1">انتهيت من الاستماع</p>
             <div className="flex items-center justify-center gap-1 text-amber-500 font-bold text-xl mb-6"><span>+10</span><span>⭐</span></div>
             <div className="flex gap-2">
-              <button onClick={() => { seek(0); sentenceRef.current = 0; setCompleted(false); play() }} className="flex-1 py-3 rounded-2xl font-bold text-gray-700 bg-gray-100 btn-press">🔄 مجدداً</button>
+              <button onClick={replay} className="flex-1 py-3 rounded-2xl font-bold text-gray-700 bg-gray-100 btn-press">🔄 مجدداً</button>
               <button onClick={() => { clearTrack(); router.push('/home') }} className="flex-1 py-3 rounded-2xl font-bold text-white btn-press" style={{ background: '#5C35BF' }}>الرئيسية</button>
             </div>
           </div>
@@ -312,7 +313,7 @@ export default function PlayerPage() {
 function Sheet({ children, onClose, title }: { children: React.ReactNode; onClose: () => void; title: string }) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-end z-50" onClick={onClose}>
-      <div className="w-full max-w-[390px] mx-auto bg-gray-900 rounded-t-3xl p-6 slide-up" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-app mx-auto bg-gray-900 rounded-t-3xl p-6 slide-up" onClick={e => e.stopPropagation()}>
         <h3 className="text-white font-bold text-lg mb-4 text-center">{title}</h3>
         {children}
       </div>

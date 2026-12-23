@@ -1,3 +1,9 @@
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import type { TextToSpeechPlugin } from '@capacitor-community/text-to-speech'
+
+// نسجّل الإضافة بأنفسنا لأن استيرادها المباشر يحتاج window ويوقف بناء الصفحات على الخادم
+const TextToSpeech = registerPlugin<TextToSpeechPlugin>('TextToSpeech')
+
 /**
  * طبقة الصوت: قراءة آلية (Web Speech API) مع اختيار الصوت،
  * أو ملفات صوتية مرفوعة من الداشبورد.
@@ -30,97 +36,113 @@ export function saveVoiceSettings(s: Partial<VoiceSettings>) {
   localStorage.setItem(KEY, JSON.stringify({ ...getVoiceSettings(), ...s }))
 }
 
+/** شكل موحّد للصوت: من المتصفح أو من نظام الجوال */
+export type AppVoice = Pick<SpeechSynthesisVoice, 'name' | 'lang'>
+
+// داخل تطبيق الجوال نستخدم محرّك الصوت الأصلي: WebView أندرويد لا يدعم speechSynthesis إطلاقاً.
+const native = Capacitor.isNativePlatform()
+let nativeVoices: AppVoice[] = []
+
 export function speechSupported(): boolean {
-  return typeof window !== 'undefined' && 'speechSynthesis' in window
+  return typeof window !== 'undefined' && (native || 'speechSynthesis' in window)
 }
 
+const isArabic = (v: AppVoice) => v.lang.toLowerCase().startsWith('ar')
+const isEnglish = (v: AppVoice) => v.lang.toLowerCase().startsWith('en')
+
 /** أصوات النظام العربية أولاً ثم الباقي */
-export function listVoices(): SpeechSynthesisVoice[] {
+export function listVoices(): AppVoice[] {
   if (!speechSupported()) return []
-  const all = window.speechSynthesis.getVoices()
-  const ar = all.filter(v => v.lang.toLowerCase().startsWith('ar'))
-  const rest = all.filter(v => !v.lang.toLowerCase().startsWith('ar'))
-  return [...ar, ...rest]
+  const all: AppVoice[] = native ? nativeVoices : window.speechSynthesis.getVoices()
+  return [...all.filter(isArabic), ...all.filter(v => !isArabic(v))]
 }
 
 /** تنتظر تحميل الأصوات (بعض المتصفحات تحمّلها بشكل غير متزامن) */
-export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
+export async function loadVoices(): Promise<AppVoice[]> {
+  if (!speechSupported()) return []
+  if (native) {
+    // محرّك أندرويد يحتاج لحظات حتى يجهز بعد فتح التطبيق
+    for (let i = 0; i < 5 && !nativeVoices.length; i++) {
+      try { nativeVoices = (await TextToSpeech.getSupportedVoices()).voices } catch {}
+      if (!nativeVoices.length) await new Promise(r => setTimeout(r, 400))
+    }
+    return listVoices()
+  }
+  const v = listVoices()
+  if (v.length) return v
   return new Promise(resolve => {
-    if (!speechSupported()) return resolve([])
-    const v = listVoices()
-    if (v.length) return resolve(v)
-    const handler = () => {
-      window.speechSynthesis.removeEventListener('voiceschanged', handler)
+    const done = () => {
+      window.speechSynthesis.removeEventListener('voiceschanged', done)
+      clearTimeout(timer)
       resolve(listVoices())
     }
-    window.speechSynthesis.addEventListener('voiceschanged', handler)
-    setTimeout(() => resolve(listVoices()), 1500)
+    const timer = setTimeout(done, 1500)
+    window.speechSynthesis.addEventListener('voiceschanged', done)
   })
 }
 
-export function pickVoice(): SpeechSynthesisVoice | null {
+export function pickVoice(): AppVoice | null {
   const voices = listVoices()
-  if (!voices.length) return null
   const { voiceName } = getVoiceSettings()
-  if (voiceName) {
-    const found = voices.find(v => v.name === voiceName)
-    if (found) return found
-  }
-  return voices.find(v => v.lang.toLowerCase().startsWith('ar')) || voices[0]
+  return voices.find(v => v.name === voiceName) || voices.find(isArabic) || null
 }
+
+function pickEnglishVoice(): AppVoice | null {
+  const voices = listVoices().filter(isEnglish)
+  return voices.find(v => /google|samantha|daniel|karen|moira|alex|natural/i.test(v.name)) || voices[0] || null
+}
+
+/** أندرويد بدون بيانات الصوت العربي: يفتح شاشة تنزيلها */
+export const canInstallVoices = native && Capacitor.getPlatform() === 'android'
+export const installVoices = () => TextToSpeech.openInstall().catch(() => {})
 
 export interface SpeakOptions {
   rate?: number
   pitch?: number
+  /** يُستدعى عند انتهاء القراءة طبيعياً فقط، لا عند إيقافها أو استبدالها بقراءة أخرى */
   onEnd?: () => void
-  onBoundary?: (charIndex: number) => void
 }
+
+// رقم القراءة الحالية: أي قراءة أقدم منه أُلغيت ويجب تجاهل نهايتها
+let currentId = 0
 
 export function stopSpeaking() {
-  if (speechSupported()) window.speechSynthesis.cancel()
+  currentId++
+  if (native) TextToSpeech.stop().catch(() => {})
+  else if (speechSupported()) window.speechSynthesis.cancel()
 }
 
-export function pauseSpeaking() {
-  if (speechSupported()) window.speechSynthesis.pause()
-}
+function say(text: string, voice: AppVoice | null, fallbackLang: string, rate: number, pitch: number, onEnd?: () => void) {
+  if (!speechSupported()) { onEnd?.(); return }
+  const id = ++currentId
+  const finish = () => { if (id === currentId) onEnd?.() }
+  const lang = voice?.lang || fallbackLang
 
-export function resumeSpeaking() {
-  if (speechSupported()) window.speechSynthesis.resume()
-}
-
-export function speak(text: string, opts: SpeakOptions = {}): SpeechSynthesisUtterance | null {
-  if (!speechSupported()) { opts.onEnd?.(); return null }
+  if (native) {
+    const index = voice ? nativeVoices.findIndex(v => v.name === voice.name) : -1
+    TextToSpeech.speak({ text, lang, rate, pitch, category: 'playback', ...(index >= 0 ? { voice: index } : {}) }).then(finish, finish)
+    return
+  }
   window.speechSynthesis.cancel()
-  const settings = getVoiceSettings()
   const u = new SpeechSynthesisUtterance(text)
-  const voice = pickVoice()
-  if (voice) u.voice = voice
-  u.lang = voice?.lang || 'ar-SA'
-  u.rate = opts.rate ?? settings.rate
-  u.pitch = opts.pitch ?? settings.pitch
-  u.onend = () => opts.onEnd?.()
-  u.onerror = () => opts.onEnd?.()
-  if (opts.onBoundary) u.onboundary = e => opts.onBoundary?.(e.charIndex)
+  if (voice) u.voice = voice as SpeechSynthesisVoice
+  u.lang = lang
+  u.rate = rate
+  u.pitch = pitch
+  u.onend = finish
+  u.onerror = finish
   window.speechSynthesis.speak(u)
-  return u
+}
+
+export function speak(text: string, opts: SpeakOptions = {}) {
+  const s = getVoiceSettings()
+  say(text, pickVoice(), 'ar-SA', opts.rate ?? s.rate, opts.pitch ?? s.pitch, opts.onEnd)
 }
 
 /** قراءة نص إنجليزي بصوت إنجليزي من النظام */
-export function speakEn(text: string, opts: SpeakOptions = {}): SpeechSynthesisUtterance | null {
-  if (!speechSupported()) { opts.onEnd?.(); return null }
-  window.speechSynthesis.cancel()
-  const settings = getVoiceSettings()
-  const u = new SpeechSynthesisUtterance(text)
-  const voices = window.speechSynthesis.getVoices()
-  const en = voices.find(v => /^en[-_]?(us|gb)?/i.test(v.lang) && /google|samantha|daniel|karen|moira|alex|natural/i.test(v.name)) || voices.find(v => v.lang.toLowerCase().startsWith('en'))
-  if (en) u.voice = en
-  u.lang = en?.lang || 'en-US'
-  u.rate = opts.rate ?? Math.min(settings.rate, 0.95)
-  u.pitch = opts.pitch ?? settings.pitch
-  u.onend = () => opts.onEnd?.()
-  u.onerror = () => opts.onEnd?.()
-  window.speechSynthesis.speak(u)
-  return u
+export function speakEn(text: string, opts: SpeakOptions = {}) {
+  const s = getVoiceSettings()
+  say(text, pickEnglishVoice(), 'en-US', opts.rate ?? Math.min(s.rate, 0.95), opts.pitch ?? s.pitch, opts.onEnd)
 }
 
 // ── أصوات الحروف المرفوعة من الداشبورد ─────────────────────
@@ -147,9 +169,13 @@ export function playLetterSound(letterId: string, fallbackText: string, onEnd?: 
   if (url) {
     stopSpeaking()
     currentAudio = new Audio(url)
-    currentAudio.onended = () => onEnd?.()
-    currentAudio.onerror = () => speak(fallbackText, { onEnd })
-    currentAudio.play().catch(() => speak(fallbackText, { onEnd }))
+    const audio = currentAudio
+    // onerror وplay().catch يحدثان معاً عند فشل الملف، فنقرأ النص مرة واحدة فقط
+    let failed = false
+    const fallback = () => { if (!failed && currentAudio === audio) { failed = true; speak(fallbackText, { onEnd }) } }
+    audio.onended = () => onEnd?.()
+    audio.onerror = fallback
+    audio.play().catch(fallback)
     return
   }
   speak(fallbackText, { onEnd })

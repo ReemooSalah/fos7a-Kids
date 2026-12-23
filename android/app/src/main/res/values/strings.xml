@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">فسحة</string>
+    <string name="title_activity_main">فسحة</string>
+    <string name="package_name">com.fos7a.kids</string>
+    <string name="custom_url_scheme">com.fos7a.kids</string>
+</resources>
