@@ -3,21 +3,17 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Mascot from '@/components/ui/Mascot'
+import { startRoute } from '@/lib/account'
 
 export default function SplashPage() {
   const router = useRouter()
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const onboarded = localStorage.getItem('fos7a_onboarding_done')
-      const user = localStorage.getItem('fos7a_user')
-      const profile = localStorage.getItem('fos7a_child_profile')
-      if (!onboarded) router.replace('/onboarding')
-      else if (!user) router.replace('/auth/login')
-      else if (!profile) router.replace('/setup')
-      else router.replace('/home')
-    }, 900)
-    return () => clearTimeout(timer)
+    let live = true
+    const wait = new Promise(r => setTimeout(r, 900))
+    const next = localStorage.getItem('fos7a_onboarding_done') ? startRoute() : Promise.resolve('/onboarding')
+    Promise.all([next, wait]).then(([to]) => { if (live) router.replace(to) }, () => { if (live) router.replace('/auth/login') })
+    return () => { live = false }
   }, [router])
 
   return (

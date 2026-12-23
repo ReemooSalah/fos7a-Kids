@@ -53,7 +53,7 @@ export default function AdminPage() {
     return () => data.subscription.unsubscribe()
   }, [check])
 
-  const logout = async () => { if (supabase) await supabase.auth.signOut(); else sessionStorage.removeItem('fos7a_admin_auth'); setAuth('out') }
+  const logout = async () => { if (supabase) await supabase.auth.signOut({ scope: 'local' }); else sessionStorage.removeItem('fos7a_admin_auth'); setAuth('out') }
 
   if (auth === 'loading') return <Full center><span className="w-8 h-8 rounded-full border-4 border-ink border-t-transparent animate-spin" role="status" aria-label="جاري التحميل" /></Full>
   if (auth === 'offline') return <Full center><Message title="تعذّر الاتصال بقاعدة البيانات" body="تأكدي من الإنترنت ثم حاولي مرة أخرى."><Btn variant="primary" onClick={() => location.reload()}>إعادة المحاولة</Btn></Message></Full>

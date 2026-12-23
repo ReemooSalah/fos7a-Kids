@@ -6,7 +6,7 @@ import { CloseIcon, PlayIcon } from '@/components/ui/icons'
 import { clearTrack, getCurrentTrack, type CurrentTrack } from '@/lib/store'
 import { stopSpeaking } from '@/lib/speech'
 
-const HIDDEN_PATHS = ['/', '/onboarding', '/auth/login', '/auth/register', '/setup', '/player', '/admin']
+const HIDDEN_PATHS = ['/', '/onboarding', '/auth/login', '/children', '/setup', '/player', '/admin']
 
 export default function MiniPlayer() {
   const pathname = usePathname()

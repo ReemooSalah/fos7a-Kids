@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { setProfile } from '@/lib/store'
+import { addChild, cachedChildren, hasAccount, updateChild } from '@/lib/account'
+import { getProfile, setProfile } from '@/lib/store'
+import { clampAge } from '@/lib/ages'
 
 const AVATARS = ['🦁', '🐘', '🦊', '🐬', '🐸', '🦋', '🐼', '🦄', '🐯', '🐺', '🦉', '🐧']
 const INTERESTS = [
@@ -25,8 +27,33 @@ export default function SetupPage() {
   const router = useRouter()
 
   const toggle = (id: string) => setInterests(p => (p.includes(id) ? p.filter(i => i !== id) : [...p, id]))
-  const finish = () => { setProfile({ avatar, childName, age, interests }); router.push('/home') }
-  const disabled = (step === 1 && !childName.trim()) || (step === 2 && age === 0)
+  // ‎?id=‎ تعديل طفل، و‎?new=1‎ إضافة طفل، وبدونهما أول طفل في الحساب
+  const [editId, setEditId] = useState<string | null>(null)
+  const [extra, setExtra] = useState(false)
+  const [adopt, setAdopt] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search)
+    const child = cachedChildren().find(c => c.id === q.get('id'))
+    const old = child ? { avatar: child.avatar, childName: child.nickname, age: child.age, interests: child.interests } : q.has('new') ? null : getProfile()
+    if (child) setEditId(child.id)
+    if (q.has('new')) { setExtra(true); setAdopt(q.has('adopt')) }
+    if (old) { setAvatar(old.avatar); setChildName(old.childName.slice(0, 30)); setAge(old.age ? clampAge(old.age) : 0); setInterests(old.interests) }
+  }, [])
+
+  const finish = async () => {
+    const profile = { avatar, childName: childName.trim(), age, interests }
+    if (!hasAccount()) { setProfile(profile); router.push('/home'); return }
+    setBusy(true); setError('')
+    try {
+      if (editId) await updateChild(editId, profile)
+      else await addChild(profile, adopt)
+      router.replace(editId ? '/children' : '/home')
+    } catch (e) { setError((e as Error).message); setBusy(false) }
+  }
+  const disabled = busy || (step === 1 && !childName.trim()) || (step === 2 && age === 0)
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-100">
@@ -37,7 +64,7 @@ export default function SetupPage() {
           ))}
         </div>
         <h1 className="text-2xl font-black text-white">
-          {step === 1 && '👋 مرحباً! من هو طفلك؟'}
+          {step === 1 && (editId ? 'تعديل بيانات الطفل' : extra ? 'من هو طفلك الجديد؟' : '👋 مرحباً! من هو طفلك؟')}
           {step === 2 && '🎂 كم عمره؟'}
           {step === 3 && '❤️ ما الذي يحبه؟'}
         </h1>
@@ -56,9 +83,10 @@ export default function SetupPage() {
                 </button>
               ))}
             </div>
-            <p className="text-gray-600 font-semibold mb-3">اسم الطفل</p>
-            <input type="text" value={childName} onChange={e => setChildName(e.target.value)} placeholder="مثال: سعد، نور، ريم..."
+            <p className="text-gray-600 font-semibold mb-3" id="nickname">اسم الدلع أو الاسم الأول</p>
+            <input type="text" maxLength={30} aria-labelledby="nickname" value={childName} onChange={e => setChildName(e.target.value)} placeholder="مثال: سعد، نور، ريم..."
               className="w-full bg-white rounded-2xl px-5 py-4 text-gray-800 placeholder-gray-400 border border-gray-200 focus:outline-none focus:border-purple-400 text-base font-medium" />
+            <p className="text-gray-500 text-xs mt-2 leading-5">لا نحتاج الاسم الكامل ولا صورة الطفل.</p>
           </div>
         )}
 
@@ -97,6 +125,7 @@ export default function SetupPage() {
         )}
       </div>
 
+      {error && <p role="alert" className="mx-6 mb-3 bg-red-50 text-red-700 rounded-2xl px-4 py-3 text-sm font-medium">{error}</p>}
       <div className="px-6 pb-10 flex gap-3">
         {step > 1 && (
           <button onClick={() => setStep(step - 1)} className="flex-1 py-4 rounded-2xl font-semibold btn-press bg-white text-gray-600 border border-gray-200">→ رجوع</button>
@@ -104,7 +133,7 @@ export default function SetupPage() {
         <button onClick={() => (step === 3 ? finish() : setStep(step + 1))} disabled={disabled}
           className="flex-1 py-4 rounded-2xl font-bold text-white text-lg btn-press shadow-lg"
           style={{ background: disabled ? '#9CA3AF' : 'linear-gradient(135deg, #5C35BF, #2D1B69)' }}>
-          {step === 3 ? '🎉 ابدأ الاستكشاف!' : 'التالي ←'}
+          {busy ? 'جاري الحفظ...' : step < 3 ? 'التالي ←' : editId ? 'حفظ التعديل' : '🎉 ابدأ الاستكشاف!'}
         </button>
       </div>
     </div>

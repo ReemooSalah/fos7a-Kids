@@ -53,7 +53,6 @@ export default function SubscriptionPage() {
     await new Promise(r => setTimeout(r, 700))
     const until = new Date(); until.setDate(until.getDate() + (selected === 'free' ? 36500 : 7))
     setSubscription({ plan: selected, email, verified: true, since: new Date().toISOString(), until: until.toISOString() })
-    const u = getUser(); if (u) localStorage.setItem('fos7a_user', JSON.stringify({ ...u, email, isPremium: selected !== 'free' }))
     setLoading(false); setStep('done')
     setTimeout(() => router.push('/home'), 2200)
   }

@@ -8,6 +8,7 @@ import { KidHeader, KidScreen } from '@/components/ui/Kid'
 import { getAllContent, loadContent } from '@/lib/contentStore'
 import { arabicLetters } from '@/lib/letters'
 import { dayKey, getBadges, getDailyLogs, getHistory, getLearn, getLetterProgress, getProfile, getStars, isPremiumActive, type ChildProfile, type DayLog, type LearnProgress } from '@/lib/store'
+import { hasAccount } from '@/lib/account'
 import { isMobileBuild } from '@/lib/native'
 import type { ContentItem } from '@/lib/data'
 
@@ -22,9 +23,10 @@ export default function ParentDashboardPage() {
   const [badgeCount, setBadgeCount] = useState(0)
   const [learn, setLearn] = useState<LearnProgress | null>(null)
   const [premium, setPremium] = useState(false)
+  const [account, setAccount] = useState(false)
 
   useEffect(() => {
-    setProfile(getProfile()); setLogs(getDailyLogs()); setStars(getStars()); setBadgeCount(getBadges().length); setLearn(getLearn()); setPremium(isPremiumActive())
+    setProfile(getProfile()); setLogs(getDailyLogs()); setStars(getStars()); setBadgeCount(getBadges().length); setLearn(getLearn()); setPremium(isPremiumActive()); setAccount(hasAccount())
     const mapHistory = (all: ContentItem[]) => setHistory(getHistory().map(id => all.find(c => c.id === id)).filter(Boolean) as ContentItem[])
     mapHistory(getAllContent()); loadContent().then(mapHistory)
     setLetters(getLetterProgress())
@@ -44,8 +46,9 @@ export default function ParentDashboardPage() {
 
   const card = 'bg-white rounded-[28px] shadow-card p-[18px]'
   const settingsRows = [
+    ...(account ? [{ label: 'الأطفال', hint: 'تبديل الطفل أو إضافة طفل أو تعديل بياناته', href: '/children' }] : []),
     { label: 'إدارة الاشتراك', hint: premium ? 'اشتراكك مفعّل' : 'الباقات والتجربة المجانية', href: '/subscription' },
-    { label: 'صوت القراءة والإعدادات', hint: 'الصوت، السرعة وملف الطفل', href: '/settings' },
+    { label: 'صوت القراءة والإعدادات', hint: 'الصوت والسرعة وتسجيل الخروج', href: '/settings' },
     { label: 'لوحة التحكم', hint: 'رفع محتوى وأصوات', href: '/admin' },
   ].filter(r => r.href !== '/admin' || !isMobileBuild)
 
