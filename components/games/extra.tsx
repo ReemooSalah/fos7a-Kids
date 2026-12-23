@@ -5,48 +5,25 @@ import { englishLetters, englishSpelling } from '@/lib/english'
 import { featuredCountries as countries, flagUrl } from '@/lib/countries'
 import { makeProblem, mathLevels, type Problem } from '@/lib/mathGen'
 import { speak, speakEn } from '@/lib/speech'
-import { addStars, recordGameWin, recordMath } from '@/lib/store'
-
-const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5)
-
-export function WinScreen({ emoji, title, sub, stars, onReplay }: { emoji: string; title: string; sub: string; stars: number; onReplay: () => void }) {
-  useEffect(() => { addStars(stars); recordGameWin(); speak(title) }, [stars, title])
-  return (
-    <div className="text-center py-10 bounce-in">
-      <div className="text-7xl mb-3">{emoji}</div>
-      <p className="font-black text-gray-800 text-xl mb-1">{title}</p>
-      <p className="text-gray-500 text-sm mb-2">{sub}</p>
-      <p className="text-amber-500 font-bold text-lg mb-5">+{stars} ⭐</p>
-      <button onClick={onReplay} className="text-white px-8 py-3 rounded-2xl font-bold btn-press" style={{ background: '#5C35BF' }}>العب مجدداً</button>
-    </div>
-  )
-}
-
-export function GameHeader({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between mb-5">
-      <button onClick={onBack} className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center btn-press">→</button>
-      <h2 className="font-black text-gray-800">{title}</h2>
-      <div className="text-xs text-gray-400 min-w-[40px] text-left">{right}</div>
-    </div>
-  )
-}
+import { recordMath } from '@/lib/store'
+import { GameHeader, pickOne, shuffle, useLater, WinScreen, type GameProps } from './kit'
 
 // ── Which English letter do you hear? ─────────────────────
-export function EnglishListenGame({ onBack }: { onBack: () => void }) {
-  const rounds = useMemo(() => Array.from({ length: 6 }, () => { const opts = shuffle(englishLetters).slice(0, 4); return { answer: opts[Math.floor(Math.random() * 4)], opts } }), [])
+export function EnglishListenGame({ onBack, onReplay }: GameProps) {
+  const later = useLater()
+  const rounds = useMemo(() => Array.from({ length: 6 }, () => { const opts = shuffle(englishLetters).slice(0, 4); return { answer: pickOne(opts), opts } }), [])
   const [qi, setQi] = useState(0); const [score, setScore] = useState(0); const [chosen, setChosen] = useState<string | null>(null); const [done, setDone] = useState(false)
   const r = rounds[qi]
-  useEffect(() => { if (r) setTimeout(() => speakEn(r.answer.name), 300) }, [r])
+  useEffect(() => { if (r) later(() => speakEn(r.answer.name), 300) }, [r])
   const pick = (id: string) => {
     if (chosen) return
     setChosen(id); if (id === r.answer.id) setScore(s => s + 1)
-    setTimeout(() => { if (qi + 1 >= rounds.length) setDone(true); else { setQi(qi + 1); setChosen(null) } }, 900)
+    later(() => { if (qi + 1 >= rounds.length) setDone(true); else { setQi(qi + 1); setChosen(null) } }, 900)
   }
   return (
     <div>
       <GameHeader title="Which letter?" onBack={onBack} right={`${qi + 1}/${rounds.length}`} />
-      {done ? <WinScreen emoji="👂" title={`${score}/${rounds.length} correct`} sub="Great listening!" stars={score * 4} onReplay={() => { setQi(0); setScore(0); setChosen(null); setDone(false) }} /> : (
+      {done ? <WinScreen emoji="👂" title={`${score}/${rounds.length} correct`} sub="Great listening!" stars={score * 4} onReplay={onReplay} /> : (
         <>
           <button onClick={() => speakEn(r.answer.name)} className="mx-auto block w-28 h-28 rounded-full text-5xl btn-press shadow-lg mb-8 text-white" style={{ background: '#2563EB' }}>🔊</button>
           <div className="grid grid-cols-2 gap-3" dir="ltr">
@@ -61,7 +38,8 @@ export function EnglishListenGame({ onBack }: { onBack: () => void }) {
 }
 
 // ── Spell the English word ─────────────────────────────────
-export function EnglishSpellGame({ onBack }: { onBack: () => void }) {
+export function EnglishSpellGame({ onBack, onReplay }: GameProps) {
+  const later = useLater()
   const [words] = useState(() => shuffle(englishSpelling).slice(0, 6))
   const [qi, setQi] = useState(0); const [pool, setPool] = useState<{ ch: string; id: number }[]>([]); const [placed, setPlaced] = useState<string[]>([]); const [wrong, setWrong] = useState<number | null>(null); const [done, setDone] = useState(false)
   const w = words[qi]
@@ -69,13 +47,13 @@ export function EnglishSpellGame({ onBack }: { onBack: () => void }) {
   const pick = (p: { ch: string; id: number }) => {
     if (p.ch === w.word[placed.length]) {
       const next = [...placed, p.ch]; setPlaced(next); setPool(pl => pl.filter(x => x.id !== p.id))
-      if (next.length === w.word.length) { speakEn(`Great! ${w.word}`); setTimeout(() => (qi + 1 >= words.length ? setDone(true) : setQi(qi + 1)), 1100) }
-    } else { setWrong(p.id); setTimeout(() => setWrong(null), 400) }
+      if (next.length === w.word.length) { speakEn(`Great! ${w.word}`); later(() => (qi + 1 >= words.length ? setDone(true) : setQi(qi + 1)), 1100) }
+    } else { setWrong(p.id); later(() => setWrong(null), 400) }
   }
   return (
     <div>
       <GameHeader title="Spell it!" onBack={onBack} right={`${qi + 1}/${words.length}`} />
-      {done ? <WinScreen emoji="🧩" title="You spelled them all!" sub="أنت قارئ ممتاز" stars={30} onReplay={() => { setQi(0); setDone(false) }} /> : (
+      {done ? <WinScreen emoji="🧩" title="You spelled them all!" sub="أنت قارئ ممتاز" stars={30} onReplay={onReplay} /> : (
         <>
           <button onClick={() => speakEn(w.word)} className="mx-auto block bg-blue-50 rounded-3xl p-5 mb-5 text-center btn-press w-full"><div className="text-7xl mb-2">{w.emoji}</div><p className="text-gray-500 text-sm">{w.ar} · 🔊 اضغط لسماع الكلمة</p></button>
           <div className="flex justify-center gap-2 mb-8" dir="ltr">
@@ -91,21 +69,27 @@ export function EnglishSpellGame({ onBack }: { onBack: () => void }) {
 }
 
 // ── Math race ──────────────────────────────────────────────
-export function MathRaceGame({ onBack }: { onBack: () => void }) {
-  const level = mathLevels[1]
+export function MathRaceGame({ age, onBack, onReplay }: GameProps) {
+  const later = useLater()
+  // مستويات قريبة من عمر الطفل: مستوى عمره والأسهل منه بسنتين
+  const [levels] = useState(() => {
+    const near = mathLevels.filter(l => l.ageMin <= Math.min(age, 10) && l.ageMin >= Math.min(age, 10) - 2)
+    return near.length ? near : [mathLevels[0]]
+  })
+  const next = () => { const level = pickOne(levels); return { ...makeProblem(level), levelId: level.id } }
   const TOTAL = 8
-  const [p, setP] = useState<Problem>(() => makeProblem(level)); const [i, setI] = useState(0); const [score, setScore] = useState(0); const [chosen, setChosen] = useState<number | null>(null); const [done, setDone] = useState(false)
+  const [p, setP] = useState<Problem & { levelId: string }>(next); const [i, setI] = useState(0); const [score, setScore] = useState(0); const [chosen, setChosen] = useState<number | null>(null); const [done, setDone] = useState(false)
   const [secs, setSecs] = useState(0)
   useEffect(() => { if (done) return; const t = setInterval(() => setSecs(s => s + 1), 1000); return () => clearInterval(t) }, [done])
   const pick = (v: number) => {
     if (chosen !== null) return
-    setChosen(v); const ok = v === p.answer; recordMath(level.id, ok); if (ok) setScore(s => s + 1)
-    setTimeout(() => { if (i + 1 >= TOTAL) setDone(true); else { setI(i + 1); setP(makeProblem(level)); setChosen(null) } }, ok ? 500 : 1100)
+    setChosen(v); const ok = v === p.answer; recordMath(p.levelId, ok); if (ok) setScore(s => s + 1)
+    later(() => { if (i + 1 >= TOTAL) setDone(true); else { setI(i + 1); setP(next()); setChosen(null) } }, ok ? 500 : 1100)
   }
   return (
     <div>
       <GameHeader title="سباق الحساب" onBack={onBack} right={`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${i + 1}/${TOTAL}`} />
-      {done ? <WinScreen emoji="🏎️" title={`${score}/${TOTAL} في ${secs} ثانية`} sub={score === TOTAL ? 'سرعة البرق!' : 'استمر بالتدريب'} stars={score * 3} onReplay={() => { setI(0); setScore(0); setSecs(0); setChosen(null); setDone(false); setP(makeProblem(level)) }} /> : (
+      {done ? <WinScreen emoji="🏎️" title={`${score}/${TOTAL} في ${secs} ثانية`} sub={score === TOTAL ? 'سرعة البرق!' : 'استمر بالتدريب'} stars={score * 3} onReplay={onReplay} /> : (
         <>
           <div className="bg-white rounded-3xl p-6 shadow-sm mb-5 text-center text-5xl font-black text-gray-800" dir="ltr">{p.a} <span style={{ color: '#5C35BF' }}>{p.op}</span> {p.b} <span className="text-gray-300">= ?</span></div>
           <div className="grid grid-cols-2 gap-3">
@@ -118,7 +102,8 @@ export function MathRaceGame({ onBack }: { onBack: () => void }) {
 }
 
 // ── Capitals quiz ──────────────────────────────────────────
-export function CapitalsGame({ onBack }: { onBack: () => void }) {
+export function CapitalsGame({ onBack, onReplay }: GameProps) {
+  const later = useLater()
   const rounds = useMemo(() => shuffle(countries).slice(0, 8).map(c => ({ c, opts: shuffle([c.capital, ...shuffle(countries.filter(x => x.code !== c.code)).slice(0, 3).map(x => x.capital)]) })), [])
   const [qi, setQi] = useState(0); const [score, setScore] = useState(0); const [chosen, setChosen] = useState<string | null>(null); const [done, setDone] = useState(false)
   const r = rounds[qi]
@@ -127,12 +112,12 @@ export function CapitalsGame({ onBack }: { onBack: () => void }) {
     if (chosen) return
     setChosen(v); const ok = v === r.c.capital; if (ok) setScore(s => s + 1)
     speak(ok ? 'صحيح!' : `عاصمة ${r.c.name} هي ${r.c.capital}`)
-    setTimeout(() => { if (qi + 1 >= rounds.length) setDone(true); else { setQi(qi + 1); setChosen(null) } }, ok ? 900 : 1800)
+    later(() => { if (qi + 1 >= rounds.length) setDone(true); else { setQi(qi + 1); setChosen(null) } }, ok ? 900 : 1800)
   }
   return (
     <div>
       <GameHeader title="ما العاصمة؟" onBack={onBack} right={`${qi + 1}/${rounds.length}`} />
-      {done ? <WinScreen emoji="🏛️" title={`${score}/${rounds.length} صحيحة`} sub="أنت رحّالة ماهر" stars={score * 4} onReplay={() => { setQi(0); setScore(0); setChosen(null); setDone(false) }} /> : (
+      {done ? <WinScreen emoji="🏛️" title={`${score}/${rounds.length} صحيحة`} sub="أنت رحّالة ماهر" stars={score * 4} onReplay={onReplay} /> : (
         <>
           <div className="bg-white rounded-3xl p-5 shadow-sm mb-5 flex flex-col items-center">
             <img src={flagUrl(r.c.code, 320)} alt="" className="h-20 rounded-xl shadow-md mb-3" />
@@ -148,7 +133,8 @@ export function CapitalsGame({ onBack }: { onBack: () => void }) {
 }
 
 // ── Flags quiz ─────────────────────────────────────────────
-export function FlagsGame({ onBack }: { onBack: () => void }) {
+export function FlagsGame({ onBack, onReplay }: GameProps) {
+  const later = useLater()
   const rounds = useMemo(() => shuffle(countries).slice(0, 8).map(c => ({ c, opts: shuffle([c, ...shuffle(countries.filter(x => x.code !== c.code)).slice(0, 3)]) })), [])
   const [qi, setQi] = useState(0); const [score, setScore] = useState(0); const [chosen, setChosen] = useState<string | null>(null); const [done, setDone] = useState(false)
   const r = rounds[qi]
@@ -156,12 +142,12 @@ export function FlagsGame({ onBack }: { onBack: () => void }) {
   const pick = (code: string) => {
     if (chosen) return
     setChosen(code); const ok = code === r.c.code; if (ok) setScore(s => s + 1)
-    setTimeout(() => { if (qi + 1 >= rounds.length) setDone(true); else { setQi(qi + 1); setChosen(null) } }, ok ? 800 : 1500)
+    later(() => { if (qi + 1 >= rounds.length) setDone(true); else { setQi(qi + 1); setChosen(null) } }, ok ? 800 : 1500)
   }
   return (
     <div>
       <GameHeader title="علم مَن؟" onBack={onBack} right={`${qi + 1}/${rounds.length}`} />
-      {done ? <WinScreen emoji="🚩" title={`${score}/${rounds.length} صحيحة`} sub="تعرف الأعلام جيداً" stars={score * 4} onReplay={() => { setQi(0); setScore(0); setChosen(null); setDone(false) }} /> : (
+      {done ? <WinScreen emoji="🚩" title={`${score}/${rounds.length} صحيحة`} sub="تعرف الأعلام جيداً" stars={score * 4} onReplay={onReplay} /> : (
         <>
           <div className="bg-white rounded-3xl p-5 shadow-sm mb-5 text-center"><p className="font-black text-gray-800 text-xl">أي علم هو علم <span style={{ color: '#0EA5E9' }}>{r.c.name}</span>؟</p></div>
           <div className="grid grid-cols-2 gap-3">
