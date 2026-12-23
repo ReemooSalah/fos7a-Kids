@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
 
 * {
   box-sizing: border-box;
@@ -15,8 +14,9 @@ body {
   max-width: 390px;
   margin: 0 auto;
   direction: rtl;
-  font-family: 'Cairo', sans-serif;
-  background-color: #f3f4f6;
+  font-family: 'Tajawal', 'Cairo', sans-serif;
+  background-color: #FFF4D9;
+  color: #3A2D63;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }
@@ -73,3 +73,7 @@ body {
   -webkit-user-select: none;
   touch-action: none;
 }
+
+/* عناوين بخط Baloo Bhaijaan 2 — لغة التصميم الجديدة */
+.font-display { font-family: 'Baloo Bhaijaan 2', 'Tajawal', sans-serif; font-weight: 800; }
+.glyph { font-family: 'Baloo Bhaijaan 2', 'Tajawal', sans-serif; font-weight: 800; line-height: 1; padding-top: 0.12em; }

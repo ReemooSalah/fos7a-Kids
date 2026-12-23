@@ -22,7 +22,7 @@ export default function LibraryPage() {
   const items = ids.map(id => all.find(c => c.id === id)).filter(Boolean) as ContentItem[]
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-36">
+    <div className="min-h-screen bg-cream pb-36">
       <PageHeader title="مكتبتي 📚" gradient={false} />
       <div className="bg-white px-5 pb-0 border-b border-gray-100 flex">
         {TABS.map((t, i) => (

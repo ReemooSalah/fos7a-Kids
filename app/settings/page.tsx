@@ -61,7 +61,7 @@ export default function SettingsPage() {
   )
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-36">
+    <div className="min-h-screen bg-cream pb-36">
       <PageHeader title="الإعدادات" gradient={false} />
 
       <div className="px-5 mt-4 space-y-3">

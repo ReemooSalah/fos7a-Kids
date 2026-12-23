@@ -19,12 +19,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&family=Cairo:wght@400;600;700;800;900&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="bg-gray-100 min-h-screen" style={{ fontFamily: "'Cairo', sans-serif" }}>
-        <div className="max-w-[390px] mx-auto relative min-h-screen bg-gray-100">{children}</div>
+      <body className="bg-cream text-ink min-h-screen" style={{ fontFamily: "'Tajawal', 'Cairo', sans-serif" }}>
+        <div className="max-w-[390px] mx-auto relative min-h-screen bg-cream">{children}</div>
       </body>
     </html>
   )
