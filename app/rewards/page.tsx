@@ -8,7 +8,7 @@ import MiniPlayer from '@/components/MiniPlayer'
 import Mascot from '@/components/ui/Mascot'
 import { CheckIcon, HeartIcon, LockIcon, StarIcon } from '@/components/ui/icons'
 import { KidHeader, KidScreen, SectionTitle } from '@/components/ui/Kid'
-import { getBadges, getDailyLogs, getLetterProgress, getProfile, getStars, type ChildProfile } from '@/lib/store'
+import { getBadges, getDailyLogs, getLetterProgress, getProfile, getStars, playedToday, type ChildProfile } from '@/lib/store'
 
 // أيام متتالية فيها نشاط مسجّل حتى اليوم
 function streakDays(): number {
@@ -31,7 +31,7 @@ export default function RewardsPage() {
     const lp = getLetterProgress()
     const t = new Date().toISOString().slice(0, 10)
     const log = getDailyLogs().find(l => l.date === t)
-    setToday({ listened: !!log, played: parseInt(localStorage.getItem('fos7a_game_wins') || '0', 10) > 0, letter: lp.learned.length > 0 })
+    setToday({ listened: !!log, played: playedToday(), letter: lp.learned.length > 0 })
   }, [])
 
   const current = levels.reduce((acc, l) => (stars >= l.minStars ? l : acc), levels[0])

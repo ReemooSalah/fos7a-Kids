@@ -141,10 +141,14 @@ export function recordMath(levelId: string, correct: boolean) {
   if (p.math.correct >= 50) unlockBadge('math_star')
 }
 
+const today = () => new Date().toISOString().slice(0, 10)
+export const playedToday = () => typeof window !== 'undefined' && localStorage.getItem('fos7a_last_game_day') === today()
+
 // ── الألعاب ───────────────────────────────────────────────
 export function recordGameWin() {
   const wins = parseInt(localStorage.getItem('fos7a_game_wins') || '0', 10) + 1
   localStorage.setItem('fos7a_game_wins', String(wins))
+  localStorage.setItem('fos7a_last_game_day', today())
   if (wins >= 5) unlockBadge('game_master')
 }
 
