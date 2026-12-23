@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { SplashScreen } from '@capacitor/splash-screen'
+import { startAccountSync } from '@/lib/account'
 import { loadVoices } from '@/lib/speech'
 
 // شاشات لا يوجد ما قبلها: زر الرجوع فيها يصغّر التطبيق
@@ -20,6 +21,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     SplashScreen.hide().catch(() => {})
     loadVoices()
   }, [])
+
+  // حفظ تقدّم الطفل في حساب الأم
+  useEffect(() => startAccountSync(() => router.replace('/children')), [router])
 
   // زر الرجوع في أندرويد
   useEffect(() => {

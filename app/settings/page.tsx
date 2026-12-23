@@ -7,6 +7,7 @@ import MiniPlayer from '@/components/MiniPlayer'
 import PageHeader from '@/components/PageHeader'
 import { getVoiceSettings, loadVoices, saveVoiceSettings, speak, speechSupported, canInstallVoices, installVoices, type AppVoice } from '@/lib/speech'
 import { isMobileBuild } from '@/lib/native'
+import { deleteAccount, hasAccount, signOutParent } from '@/lib/account'
 import { getSubscription, getUser, type Subscription, type User } from '@/lib/store'
 
 // خارج الصفحة عمداً: لو عُرّفت بداخلها يُعاد إنشاؤها مع كل تغيير وينقطع سحب شريط السرعة
@@ -37,6 +38,10 @@ export default function SettingsPage() {
   const [sub, setSub] = useState<Subscription | null>(null)
   const [showVoices, setShowVoices] = useState(false)
   const [supported, setSupported] = useState(true)
+  const [account, setAccount] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     setSupported(speechSupported())
@@ -46,7 +51,7 @@ export default function SettingsPage() {
     } catch {}
     const v = getVoiceSettings(); setVoiceName(v.voiceName); setRate(v.rate); setPitch(v.pitch)
     loadVoices().then(setVoices)
-    setUser(getUser()); setSub(getSubscription())
+    setUser(getUser()); setAccount(hasAccount()); setSub(getSubscription())
   }, [])
 
   const save = (u: object) => {
@@ -54,9 +59,9 @@ export default function SettingsPage() {
     localStorage.setItem('fos7a_settings', JSON.stringify({ ...c, ...u }))
   }
 
-  const signOut = () => {
-    ['fos7a_user', 'fos7a_child_profile'].forEach(k => localStorage.removeItem(k))
-    router.push('/')
+  const leave = async (action: () => Promise<void>) => {
+    setBusy(true); setError('')
+    try { await action(); router.push('/') } catch (e) { setError((e as Error).message); setBusy(false) }
   }
 
   const preview = () => speak('مرحباً يا صديقي! أنا صوت فسحة، هيا نتعلم معاً')
@@ -69,6 +74,7 @@ export default function SettingsPage() {
       <div className="px-5 mt-4 space-y-3">
         <Section title="الحساب">
           <Row label={user?.name || 'ولي الأمر'} sub={user?.email} right={<span className="text-gray-300">👤</span>} />
+          {account && <Row label="الأطفال" sub="إضافة طفل أو تعديل بياناته" right={<button onClick={() => router.push('/children')} className="text-sm font-semibold" style={{ color: '#5C35BF' }}>فتح</button>} />}
           <Row label="الاشتراك" sub={sub?.verified && sub.plan !== 'free' ? `${sub.plan === 'family' ? 'عائلي' : 'مميز'} · حتى ${new Date(sub.until).toLocaleDateString('ar-EG')}` : 'حساب مجاني'}
             right={<button onClick={() => router.push('/subscription')} className="text-sm font-semibold" style={{ color: '#5C35BF' }}>{sub?.verified && sub.plan !== 'free' ? 'إدارة' : 'ترقية 👑'}</button>} />
           <Row label="لوحة الوالدين" sub="تقارير الاستماع والتعلم" right={<button onClick={() => router.push('/parent-dashboard')} className="text-sm font-semibold" style={{ color: '#5C35BF' }}>فتح</button>} />
@@ -120,7 +126,18 @@ export default function SettingsPage() {
           <Row label="شروط الاستخدام" right={<span className="text-gray-300 text-lg">←</span>} />
         </Section>
 
-        <button onClick={signOut} className="w-full bg-white rounded-2xl py-4 text-red-500 font-semibold text-sm shadow-sm btn-press">تسجيل الخروج</button>
+        {error && <p role="alert" className="bg-red-50 text-red-700 rounded-2xl px-4 py-3 text-sm font-medium">{error}</p>}
+        <button onClick={() => leave(signOutParent)} disabled={busy} className="w-full bg-white rounded-2xl py-4 text-red-600 font-semibold text-sm shadow-sm btn-press disabled:opacity-50">{busy ? 'لحظة من فضلك...' : 'تسجيل الخروج'}</button>
+        {account && (confirmDelete ? (
+          <div className="bg-white rounded-2xl p-4 text-sm">
+            <p className="text-gray-800 font-bold">حذف الحساب نهائياً؟</p>
+            <p className="text-gray-600 mt-1 leading-6">سيُمسح حسابك وبيانات كل الأطفال ونجومهم وتقدّمهم، ولا يمكن استرجاعها.</p>
+            <div className="flex gap-2 mt-3">
+              <button onClick={() => setConfirmDelete(false)} disabled={busy} className="flex-1 h-11 rounded-xl bg-gray-100 text-gray-800 font-bold btn-press">تراجع</button>
+              <button onClick={() => leave(deleteAccount)} disabled={busy} className="flex-1 h-11 rounded-xl bg-red-600 text-white font-bold btn-press disabled:opacity-50">نعم، احذف الحساب</button>
+            </div>
+          </div>
+        ) : <button onClick={() => setConfirmDelete(true)} disabled={busy} className="w-full h-11 text-gray-500 text-sm btn-press">حذف الحساب</button>)}
       </div>
 
       <MiniPlayer />

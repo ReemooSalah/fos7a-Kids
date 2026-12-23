@@ -1,4 +1,5 @@
 /** مساعدات التخزين المحلي لحالة الطفل والاشتراك والتقدم */
+import { normalize, type Progress } from './progress'
 
 export interface User {
   id: string
@@ -37,6 +38,25 @@ function read<T>(key: string, fallback: T): T {
 
 function write(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value))
+  if (PROGRESS_KEYS.includes(key)) onChange?.()
+}
+
+// ── تقدّم الطفل الحالي كقطعة واحدة (للحفظ في الحساب، انظر lib/account.ts) ──
+const PROGRESS_KEYS = ['fos7a_stars', 'fos7a_badges', 'fos7a_letters', 'fos7a_learn', 'fos7a_game_wins', 'fos7a_history', 'fos7a_favorites', 'fos7a_daily_log', 'fos7a_today']
+let onChange: (() => void) | null = null
+export function setProgressListener(fn: (() => void) | null) { onChange = fn }
+
+export const readProgress = (): Progress => normalize({
+  stars: getStars(), wins: read('fos7a_game_wins', 0), badges: getBadges(), letters: getLetterProgress(), learn: getLearn(),
+  history: getHistory(), favorites: getFavorites(), log: getDailyLogs(), today: read('fos7a_today', null),
+})
+export function writeProgress(p: Progress) {
+  const values = [p.stars, p.badges, p.letters, p.learn, p.wins, p.history, p.favorites, p.log, p.today]
+  PROGRESS_KEYS.forEach((k, i) => localStorage.setItem(k, JSON.stringify(values[i])))
+}
+export function clearProgress() {
+  PROGRESS_KEYS.forEach(k => localStorage.removeItem(k))
+  clearTrack()
 }
 
 /** تاريخ اليوم بتوقيت الجهاز (toISOString يعطي توقيت غرينتش فيُحسب ما بعد منتصف الليل على أمس) */
@@ -72,7 +92,7 @@ export function isPremiumActive(): boolean {
 export const getStars = () => (typeof window === 'undefined' ? 0 : parseInt(localStorage.getItem('fos7a_stars') || '0', 10))
 export function addStars(n: number): number {
   const total = getStars() + n
-  localStorage.setItem('fos7a_stars', String(total))
+  write('fos7a_stars', total)
   return total
 }
 
@@ -158,7 +178,7 @@ export function recordMath(levelId: string, correct: boolean) {
 // ── الألعاب ───────────────────────────────────────────────
 export function recordGameWin() {
   const wins = parseInt(localStorage.getItem('fos7a_game_wins') || '0', 10) + 1
-  localStorage.setItem('fos7a_game_wins', String(wins))
+  write('fos7a_game_wins', wins)
   markToday('game')
   if (wins >= 5) unlockBadge('game_master')
 }

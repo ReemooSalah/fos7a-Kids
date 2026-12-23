@@ -110,6 +110,88 @@ create policy "letter_audio write" on public.letter_audio for all    to authenti
 drop policy if exists "admins self read" on public.admins;
 create policy "admins self read" on public.admins for select to authenticated using (user_id = auth.uid());
 
+-- ── حسابات الأهل: الأطفال وتقدّمهم ───────────────────────
+-- نحفظ أقل ما يمكن عن الطفل: اسم الدلع والعمر والصورة والاهتمامات فقط.
+create table if not exists public.children (
+  id          uuid primary key default gen_random_uuid(),
+  parent_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  nickname    text not null check (char_length(btrim(nickname)) between 1 and 30),
+  age         int  not null check (age between 2 and 10),
+  avatar      text not null default '🦁' check (char_length(avatar) <= 16),
+  interests   text[] not null default '{}' check (cardinality(interests) <= 20),
+  created_at  timestamptz not null default now()
+);
+create index if not exists children_parent_idx on public.children (parent_id);
+
+create table if not exists public.child_progress (
+  child_id    uuid primary key references public.children(id) on delete cascade,
+  data        jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) < 200000),
+  -- version يمنع جهازين من الكتابة فوق بعض، وwrites يمنع حساب النجوم مرتين عند انقطاع النت
+  version     int not null default 1,
+  writes      jsonb not null default '{}' check (pg_column_size(writes) < 20000),
+  updated_at  timestamptz not null default now()
+);
+
+-- 4 أطفال كحد أقصى لكل حساب
+create or replace function public.limit_children()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.parent_id::text, 0));
+  if (select count(*) from public.children where parent_id = new.parent_id) >= 4 then
+    raise exception 'children_limit' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists children_limit on public.children;
+create trigger children_limit before insert on public.children for each row execute function public.limit_children();
+
+create or replace function public.touch_progress()
+returns trigger language plpgsql set search_path = public as $$
+begin new.updated_at := now(); return new; end;
+$$;
+drop trigger if exists child_progress_touch on public.child_progress;
+create trigger child_progress_touch before update on public.child_progress for each row execute function public.touch_progress();
+
+-- كل أم ترى وتعدّل أطفالها هي فقط
+alter table public.children       enable row level security;
+alter table public.child_progress enable row level security;
+drop policy if exists "children own" on public.children;
+create policy "children own" on public.children for all to authenticated
+  using (parent_id = (select auth.uid())) with check (parent_id = (select auth.uid()));
+drop policy if exists "progress own" on public.child_progress;
+create policy "progress own" on public.child_progress for all to authenticated
+  using (exists (select 1 from public.children c where c.id = child_id and c.parent_id = (select auth.uid())))
+  with check (exists (select 1 from public.children c where c.id = child_id and c.parent_id = (select auth.uid())));
+
+-- حذف الحساب من داخل التطبيق: يمسح الحساب وكل بيانات الأطفال معه
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  if public.is_admin() then raise exception 'admin_account'; end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- المشاريع الجديدة في Supabase قد لا تفتح الجداول للتطبيق تلقائياً، والحماية الفعلية في سياسات RLS أعلاه
+grant select on public.content, public.game_questions, public.letter_audio, public.images to anon;
+grant select, insert, update, delete on public.content, public.game_questions, public.letter_audio, public.images to authenticated;
+grant select on public.admins to authenticated;
+grant select, insert, update, delete on public.children, public.child_progress to authenticated;
+grant all on public.content, public.game_questions, public.letter_audio, public.images, public.admins, public.children, public.child_progress to service_role;
+revoke all on public.children, public.child_progress from anon;
+
 -- ── تخزين الملفات الصوتية ────────────────────────────────
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('audio', 'audio', true, 52428800)
