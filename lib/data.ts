@@ -202,7 +202,7 @@ const otherContent: ContentItem[] = [
   {
     id: '1', title: 'الأرنب والسلحفاة', subtitle: 'قصص الحيوانات', category: 'stories',
     duration: '5:00', ageMin: 3, ageMax: 8, isPremium: false, emoji: '🐢',
-    coverColor: 'from-green-400 to-emerald-600', progress: 60, isTrending: true,
+    coverColor: 'from-green-400 to-emerald-600', isTrending: true,
     description: 'قصة رائعة عن الأرنب المتسرع والسلحفاة الصابرة، وكيف أن الصبر والمثابرة يؤديان إلى النجاح.',
     body: 'في غابة جميلة، كان هناك أرنب سريع يتفاخر بسرعته أمام الجميع. وفي يوم قال للسلحفاة البطيئة: أنتِ أبطأ حيوان في الغابة! فقالت السلحفاة بهدوء: هيا نتسابق ونرى. ضحك الأرنب ووافق. بدأ السباق، فانطلق الأرنب كالبرق وترك السلحفاة خلفه بعيداً. وفي منتصف الطريق قال الأرنب: السلحفاة بعيدة جداً، سأنام قليلاً تحت الشجرة. ونام الأرنب نوماً عميقاً. أما السلحفاة فظلت تمشي خطوة خطوة دون أن تتوقف. وعندما استيقظ الأرنب، رأى السلحفاة تعبر خط النهاية! فاز السلحفاة، وتعلم الأرنب أن الغرور يُخسر، وأن المثابرة تربح.',
   },
@@ -216,7 +216,7 @@ const otherContent: ContentItem[] = [
   {
     id: '4', title: 'سورة الفاتحة', subtitle: 'تعلم القرآن', category: 'quran',
     duration: '1:30', ageMin: 4, ageMax: 10, isPremium: false, emoji: '📖',
-    coverColor: 'from-emerald-500 to-teal-600', progress: 100,
+    coverColor: 'from-emerald-500 to-teal-600',
     description: 'تلاوة وتعليم سورة الفاتحة مع شرح بسيط للمعاني.',
     body: 'بسم الله الرحمن الرحيم. الحمد لله رب العالمين. الرحمن الرحيم. مالك يوم الدين. إياك نعبد وإياك نستعين. اهدنا الصراط المستقيم. صراط الذين أنعمت عليهم غير المغضوب عليهم ولا الضالين.',
   },
@@ -237,7 +237,7 @@ const otherContent: ContentItem[] = [
   {
     id: '8', title: 'سورة الإخلاص', subtitle: 'تعلم القرآن', category: 'quran',
     duration: '1:00', ageMin: 4, ageMax: 10, isPremium: false, emoji: '🌙',
-    coverColor: 'from-indigo-500 to-violet-600', progress: 75,
+    coverColor: 'from-indigo-500 to-violet-600',
     description: 'تلاوة وحفظ سورة الإخلاص مع تفسير بسيط للأطفال.',
     body: 'بسم الله الرحمن الرحيم. قل هو الله أحد. الله الصمد. لم يلد ولم يولد. ولم يكن له كفواً أحد.',
   },
@@ -286,7 +286,7 @@ const otherContent: ContentItem[] = [
   {
     id: '17', title: 'سورة الفلق', subtitle: 'تعلم القرآن', category: 'quran',
     duration: '1:00', ageMin: 4, ageMax: 10, isPremium: false, emoji: '🌅',
-    coverColor: 'from-amber-400 to-orange-600', progress: 30,
+    coverColor: 'from-amber-400 to-orange-600',
     description: 'تلاوة وحفظ سورة الفلق.',
     body: 'بسم الله الرحمن الرحيم. قل أعوذ برب الفلق. من شر ما خلق. ومن شر غاسق إذا وقب. ومن شر النفاثات في العقد. ومن شر حاسد إذا حسد.',
   },
@@ -299,7 +299,7 @@ const otherContent: ContentItem[] = [
   },
   {
     id: '19', title: 'بودكاست حكايات جدتي', subtitle: 'قصص تراثية', category: 'podcast',
-    duration: '7:00', ageMin: 5, ageMax: 11, isPremium: false, emoji: '👵',
+    duration: '7:00', ageMin: 5, ageMax: 10, isPremium: false, emoji: '👵',
     coverColor: 'from-rose-400 to-pink-600', isTrending: true,
     description: 'حكايات شعبية جميلة من التراث العربي تحكيها جدة بصوت دافئ ومريح.',
     body: 'كان يا ما كان، في قديم الزمان، كان هناك راعٍ صغير يرعى غنمه قرب القرية. وفي يوم أراد أن يمزح فصاح: الذئب! الذئب! فجاء أهل القرية يركضون لمساعدته، فضحك وقال: كنت أمزح. وكرر ذلك مرة أخرى. وفي اليوم الثالث جاء الذئب حقاً، فصاح الراعي: الذئب! الذئب! لكن أحداً لم يصدقه ولم يأتِ. ونتعلم يا أحفادي أن الكاذب لا يُصدَّق حتى لو قال الصدق.',

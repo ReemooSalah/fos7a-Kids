@@ -9,16 +9,46 @@
   margin: 0;
 }
 
+:root {
+  /* مساحات النوتش وشريط الإيماءات في الجوال */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --app-w: 480px;
+}
+
 html,
 body {
-  max-width: 390px;
-  margin: 0 auto;
   direction: rtl;
   font-family: 'Tajawal', 'Cairo', sans-serif;
   background-color: #FFF4D9;
   color: #3A2D63;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* إحساس التطبيق: لا تحديد نص ولا قوائم ضغط مطوّل ولا سحب للتحديث ولا تأخير في اللمس */
+.app-shell {
+  width: 100%;
+  max-width: var(--app-w);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding-top: var(--sat);
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.app-shell .min-h-screen { min-height: calc(100dvh - var(--sat)); }
+.app-shell button,
+.app-shell a { touch-action: manipulation; }
+/* أقل من 16px يجعل الآيفون يكبّر الشاشة عند الكتابة */
+.app-shell input,
+.app-shell textarea { font-size: 16px; user-select: text; -webkit-user-select: text; }
+html:has(.app-shell) { overscroll-behavior: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
 .btn-press {

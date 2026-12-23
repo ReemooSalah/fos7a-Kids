@@ -45,7 +45,8 @@ export const continents: Record<Continent, { name: string; emoji: string; color:
 }
 
 /** صورة علم حقيقية (ملكية عامة) من flagcdn.com */
-export const flagUrl = (code: string, w: 160 | 320 | 640 = 320) => `https://flagcdn.com/w${w}/${code.toLowerCase()}.png`
+/** الأعلام محفوظة داخل التطبيق (public/flags) لتظهر فوراً وبدون إنترنت */
+export const flagUrl = (code: string, _w?: 160 | 320 | 640) => `/flags/${code.toLowerCase()}.webp`
 
 const featured: Country[] = [
   // ── الدول العربية ──

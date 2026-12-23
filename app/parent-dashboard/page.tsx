@@ -7,7 +7,8 @@ import { CrownIcon, ForwardIcon, LockIcon } from '@/components/ui/icons'
 import { KidHeader, KidScreen } from '@/components/ui/Kid'
 import { getAllContent, loadContent } from '@/lib/contentStore'
 import { arabicLetters } from '@/lib/letters'
-import { getBadges, getDailyLogs, getHistory, getLearn, getLetterProgress, getProfile, getStars, isPremiumActive, type ChildProfile, type DayLog, type LearnProgress } from '@/lib/store'
+import { dayKey, getBadges, getDailyLogs, getHistory, getLearn, getLetterProgress, getProfile, getStars, isPremiumActive, type ChildProfile, type DayLog, type LearnProgress } from '@/lib/store'
+import { isMobileBuild } from '@/lib/native'
 import type { ContentItem } from '@/lib/data'
 
 const DAY_NAMES = ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت']
@@ -32,7 +33,7 @@ export default function ParentDashboardPage() {
   // آخر 7 أيام
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - (6 - i))
-    const key = d.toISOString().slice(0, 10)
+    const key = dayKey(d)
     const log = logs.find(l => l.date === key)
     return { day: DAY_NAMES[d.getDay()], minutes: Math.round(log?.minutes || 0), items: log?.items.length || 0, isToday: i === 6 }
   })
@@ -46,7 +47,7 @@ export default function ParentDashboardPage() {
     { label: 'إدارة الاشتراك', hint: premium ? 'اشتراكك مفعّل' : 'الباقات والتجربة المجانية', href: '/subscription' },
     { label: 'صوت القراءة والإعدادات', hint: 'الصوت، السرعة وملف الطفل', href: '/settings' },
     { label: 'لوحة التحكم', hint: 'رفع محتوى وأصوات', href: '/admin' },
-  ]
+  ].filter(r => r.href !== '/admin' || !isMobileBuild)
 
   return (
     <KidScreen nav={false} className="flex flex-col gap-3">
@@ -141,7 +142,7 @@ export default function ParentDashboardPage() {
         {history.length === 0 ? <p className="text-sm text-muted">لا يوجد سجل بعد</p> : (
           <div className="space-y-3">
             {history.slice(0, 5).map((item, i) => (
-              <Link key={item.id} href={`/content/${item.id}`} className="flex items-center gap-3 btn-press">
+              <Link key={item.id} href={`/content?id=${item.id}`} className="flex items-center gap-3 btn-press">
                 <span className="font-display w-5 text-sm">{i + 1}</span>
                 <span className="text-2xl">{item.emoji}</span>
                 <div className="flex-1 min-w-0"><p className="text-sm font-bold truncate">{item.title}</p><p className="text-muted text-xs truncate">{item.subtitle} · {item.duration}</p></div>

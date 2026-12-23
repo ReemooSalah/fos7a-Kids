@@ -39,6 +39,19 @@ function write(key: string, value: unknown) {
   localStorage.setItem(key, JSON.stringify(value))
 }
 
+/** تاريخ اليوم بتوقيت الجهاز (toISOString يعطي توقيت غرينتش فيُحسب ما بعد منتصف الليل على أمس) */
+export function dayKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// ── تحديات اليوم (تبدأ من جديد كل يوم) ───────────────────
+interface TodayDone { date: string; letter: boolean; game: boolean }
+export function getTodayDone(): TodayDone {
+  const t = read<TodayDone | null>('fos7a_today', null)
+  return t?.date === dayKey() ? t : { date: dayKey(), letter: false, game: false }
+}
+const markToday = (what: 'letter' | 'game') => write('fos7a_today', { ...getTodayDone(), [what]: true })
+
 export const getUser = () => read<User | null>('fos7a_user', null)
 export const setUser = (u: User) => write('fos7a_user', u)
 export const getProfile = () => read<ChildProfile | null>('fos7a_child_profile', null)
@@ -83,6 +96,7 @@ export function markLetterLearned(id: string) {
   if (!p.learned.includes(id)) {
     p.learned.push(id)
     write('fos7a_letters', p)
+    markToday('letter')
     if (p.learned.length >= 14) unlockBadge('letters_half')
     if (p.learned.length >= 28) unlockBadge('letters_all')
     return true
@@ -145,6 +159,7 @@ export function recordMath(levelId: string, correct: boolean) {
 export function recordGameWin() {
   const wins = parseInt(localStorage.getItem('fos7a_game_wins') || '0', 10) + 1
   localStorage.setItem('fos7a_game_wins', String(wins))
+  markToday('game')
   if (wins >= 5) unlockBadge('game_master')
 }
 
@@ -165,19 +180,18 @@ export function toggleDownload(id: string): boolean {
 }
 export const getHistory = () => read<string[]>('fos7a_history', [])
 export function pushHistory(id: string) {
-  const h = getHistory()
-  write('fos7a_history', [id, ...h.filter(x => x !== id)].slice(0, 30))
-  const prophetsListened = h.filter(x => x.startsWith('p-')).length + (id.startsWith('p-') ? 1 : 0)
-  if (h.length === 0) unlockBadge('first_story')
-  if (h.length + 1 >= 5) unlockBadge('five_stories')
-  if (prophetsListened >= 3) unlockBadge('prophet_lover')
+  const h = [id, ...getHistory().filter(x => x !== id)].slice(0, 30)
+  write('fos7a_history', h)
+  unlockBadge('first_story')
+  if (h.length >= 5) unlockBadge('five_stories')
+  if (h.filter(x => x.startsWith('p-')).length >= 3) unlockBadge('prophet_lover')
 }
 
 // ── سجل الاستماع اليومي (للوالدين) ──────────────────────
 export interface DayLog { date: string; minutes: number; items: string[] }
 export function logListening(id: string, seconds: number) {
   const logs = read<DayLog[]>('fos7a_daily_log', [])
-  const today = new Date().toISOString().slice(0, 10)
+  const today = dayKey()
   let day = logs.find(l => l.date === today)
   if (!day) { day = { date: today, minutes: 0, items: [] }; logs.push(day) }
   day.minutes += seconds / 60
@@ -188,7 +202,7 @@ export function logListening(id: string, seconds: number) {
   let streak = 0
   for (let i = 0; i < 7; i++) {
     const d = new Date(); d.setDate(d.getDate() - i)
-    if (dates.has(d.toISOString().slice(0, 10))) streak++
+    if (dates.has(dayKey(d))) streak++
     else break
   }
   if (streak >= 7) unlockBadge('streak_7')

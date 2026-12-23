@@ -6,6 +6,7 @@ module.exports = {
   ],
   theme: {
     extend: {
+      maxWidth: { app: 'var(--app-w)' },
       colors: {
         primary: '#5C35BF',
         'primary-dark': '#2D1B69',

@@ -22,7 +22,7 @@ export default function EnglishPage() {
 
   return (
     <div className="pb-36 min-h-screen bg-cream">
-      <div className="pt-12 pb-6 px-5" style={{ background: 'linear-gradient(135deg, #1E3A8A, #2563EB)' }}>
+      <div className="pt-5 pb-6 px-5" style={{ background: 'linear-gradient(135deg, #1E3A8A, #2563EB)' }}>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-2xl font-black text-white">English Letters 🔠</h1>

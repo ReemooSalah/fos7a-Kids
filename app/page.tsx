@@ -16,7 +16,7 @@ export default function SplashPage() {
       else if (!user) router.replace('/auth/login')
       else if (!profile) router.replace('/setup')
       else router.replace('/home')
-    }, 2200)
+    }, 900)
     return () => clearTimeout(timer)
   }, [router])
 

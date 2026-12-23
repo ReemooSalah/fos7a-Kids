@@ -38,7 +38,7 @@ export default function LibraryPage() {
         ) : (
           <div className="space-y-3">
             {items.map(item => (
-              <Link key={item.id} href={`/content/${item.id}`} className="flex gap-3 items-center bg-white p-3 rounded-2xl shadow-sm btn-press">
+              <Link key={item.id} href={`/content?id=${item.id}`} className="flex gap-3 items-center bg-white p-3 rounded-2xl shadow-sm btn-press">
                 <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl flex-shrink-0 overflow-hidden" style={{ background: getColorFromGradient(item.coverColor) }}>{item.imageUrl ? <img src={item.imageUrl} alt="" className="w-full h-full object-cover" /> : item.emoji}</div>
                 <div className="flex-1 min-w-0"><p className="font-semibold text-gray-800 text-sm truncate">{item.title}</p><p className="text-gray-400 text-xs mt-0.5">{item.subtitle} · {item.duration}</p></div>
                 {item.isPremium && <span className="text-xs" style={{ color: '#F5A623' }}>👑</span>}

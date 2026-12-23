@@ -53,6 +53,7 @@ export default function SettingsPanel() {
     <>من SQL Editor الصقي ملف <code dir="ltr">supabase/schema.sql</code> كاملاً واضغطي Run.</>,
     <>من Authentication ثم Users أضيفي حسابك ببريدك وكلمة مرور قوية، ثم شغّلي <code dir="ltr">supabase/make-admin.sql</code> بعد كتابة بريدك فيه.</>,
     <>من Vercel ثم Settings ثم Environment Variables أضيفي <code dir="ltr">NEXT_PUBLIC_SUPABASE_URL</code> و <code dir="ltr">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>، ثم Redeploy.</>,
+    <>لتوليد الأصوات (اختياري) أضيفي أيضاً <code dir="ltr">SUPABASE_SERVICE_ROLE_KEY</code> و <code dir="ltr">ELEVENLABS_API_KEY</code>. هذان سرّيان، فلا تضيفي قبلهما NEXT_PUBLIC.</>,
     <>ارجعي لهذه الصفحة: ستطلب بريدك وكلمة المرور بدل الرمز.</>,
   ]
 

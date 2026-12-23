@@ -47,7 +47,7 @@ export default function ProphetsPage() {
           </div>
           <div className="flex items-center justify-center gap-[22px] mt-0.5">
             <button type="button" aria-label="القصة السابقة" disabled={idx === 0} onClick={() => setSel(Math.max(0, idx - 1))} className="flex items-center justify-center w-11 h-11 bg-mist rounded-full btn-press disabled:opacity-40"><PrevIcon /></button>
-            <Link href={`/content/${cur.id}`} aria-label={curLocked ? 'القصة في فسحة بلس' : 'تشغيل القصة'}
+            <Link href={`/content?id=${cur.id}`} aria-label={curLocked ? 'القصة في فسحة بلس' : 'تشغيل القصة'}
               className="flex items-center justify-center w-[60px] h-[60px] bg-sun rounded-full btn-press" style={{ boxShadow: '0 8px 18px rgba(255,159,28,0.45)' }}>
               {curLocked ? <LockIcon size={24} /> : <PlayIcon size={24} />}
             </Link>
@@ -62,7 +62,7 @@ export default function ProphetsPage() {
           const locked = item.isPremium && !premium
           const done = history.includes(item.id)
           return (
-            <Link key={item.id} href={`/content/${item.id}`}
+            <Link key={item.id} href={`/content?id=${item.id}`}
               className={`flex items-center gap-3 h-14 px-3 rounded-[22px] shadow-[0_6px_16px_rgba(58,45,99,0.08)] btn-press ${locked ? 'bg-sand' : 'bg-white'}`}>
               <span className="flex-none flex items-center justify-center w-9 h-9 rounded-full glyph text-base" style={{ background: locked ? '#fff' : i === idx ? '#FFB703' : TINTS[(i + 1) % 6] }}>{done ? '✓' : i + 1}</span>
               <span className="flex-1 min-w-0 font-display text-[17px] leading-[22px] truncate">{item.title}</span>

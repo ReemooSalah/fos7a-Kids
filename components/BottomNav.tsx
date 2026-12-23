@@ -18,8 +18,8 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="التنقل الرئيسي"
-      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] h-[84px] bg-white z-40 flex items-center justify-around px-2 rounded-t-[30px]"
-      style={{ boxShadow: '0 -8px 28px rgba(58,45,99,0.12)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-app h-[calc(84px+var(--sab))] bg-white z-40 flex items-center justify-around px-2 rounded-t-[30px]"
+      style={{ boxShadow: '0 -8px 28px rgba(58,45,99,0.12)', paddingBottom: 'var(--sab)' }}
     >
       {navItems.map(item => {
         const match = (p: string) => pathname === p || pathname.startsWith(p + '/')
