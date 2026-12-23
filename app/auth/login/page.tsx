@@ -35,7 +35,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(180deg, #2D1B69 0%, #5C35BF 50%, #f3f4f6 50%)' }}>
-      <div className="pt-14 pb-8 px-6 text-center">
+      <div className="pt-8 pb-8 px-6 text-center">
         <div className="text-5xl mb-3">🎧</div>
         <h1 className="text-3xl font-black text-white">فُسحة</h1>
         <p className="text-white/70 text-sm mt-1">أهلاً بعودتك!</p>

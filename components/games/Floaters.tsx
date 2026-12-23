@@ -87,7 +87,7 @@ function FloatGame({ age, onBack, onReplay, kind }: GameProps & { kind: 'balloon
           </button>
           <div className="relative overflow-hidden rounded-3xl no-select" dir="ltr" style={{ height: HEIGHT, background: 'linear-gradient(#BAE6FD, #F0F9FF)' }}>
             {items.map((f, i) => (
-              <div key={f.key} className="floater" style={{ left: `${(i * 100) / lanes}%`, width: `${100 / lanes}%`, animationDuration: `${secs}s`, animationDelay: `${f.delay}s`, ['--rise' as string]: `-${HEIGHT + 110}px` }}>
+              <div key={f.key} className="floater" style={{ left: `${(i * 100) / lanes}%`, width: `${100 / lanes}%`, ['--secs' as string]: `${secs}s`, animationDelay: `${f.delay}s`, ['--rise' as string]: `-${HEIGHT + 110}px` }}>
                 <button onPointerDown={() => tap(i)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') tap(i) }} aria-label={f.choice.name} data-choice={f.choice.id}
                   className={`balloon ${f.state === 'popped' ? 'balloon-pop' : ''} ${f.state === 'wrong' ? 'shake' : ''}`} style={{ background: f.choice.color }}>
                   {f.choice.label}

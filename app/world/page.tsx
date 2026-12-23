@@ -27,7 +27,7 @@ export default function WorldPage() {
 
   return (
     <div className="pb-36 min-h-screen bg-gray-50">
-      <div className="pt-12 pb-6 px-5" style={{ background: 'linear-gradient(135deg, #0C4A6E, #0EA5E9)' }}>
+      <div className="pt-5 pb-6 px-5" style={{ background: 'linear-gradient(135deg, #0C4A6E, #0EA5E9)' }}>
         <h1 className="text-2xl font-black text-white">الدول والعواصم 🌍</h1>
         <p className="text-white/60 text-sm">{countries.length} دولة · تعرّفت على {learned.length}</p>
         <div className="h-2 bg-white/20 rounded-full mt-3 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(learned.length / countries.length) * 100}%`, background: '#F5A623' }} /></div>

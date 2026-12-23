@@ -22,7 +22,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: `linear-gradient(135deg, ${slide.from}, ${slide.to})`, transition: 'background 0.4s' }}>
-      <div className="flex justify-between items-center p-4 pt-12">
+      <div className="flex justify-between items-center p-4 pt-5">
         <div />
         <button onClick={finish} className="text-white/70 text-sm font-medium btn-press">تخطي</button>
       </div>

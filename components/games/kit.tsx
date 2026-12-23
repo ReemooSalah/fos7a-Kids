@@ -98,6 +98,8 @@ export function useDragDrop(onDrop: (item: string, zone: string) => void) {
   const release = (el: HTMLElement) => { el.style.transform = ''; el.style.zIndex = ''; el.style.transition = ''; drag.current = null }
 
   const itemProps = (item: string) => ({
+    // inline عشان تغلب قاعدة touch-action العامة للأزرار، وإلا السحب يتحول لتمرير الصفحة
+    style: { touchAction: 'none' as const },
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       if (drag.current) return
       suppressClick.current = false

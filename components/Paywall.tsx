@@ -7,7 +7,7 @@ export default function Paywall({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-end z-50" onClick={onClose}>
       <div
-        className="w-full max-w-[390px] mx-auto bg-white rounded-t-3xl p-6 slide-up"
+        className="w-full max-w-app mx-auto bg-white rounded-t-3xl p-6 pb-[calc(24px+var(--sab))] slide-up"
         onClick={e => e.stopPropagation()}
       >
         <div className="text-center">
@@ -17,7 +17,7 @@ export default function Paywall({ onClose }: { onClose: () => void }) {
             هذا المحتوى متاح للمشتركين. اشترك بالبريد الإلكتروني واحصل على 7 أيام تجربة مجانية.
           </p>
           <button
-            onClick={() => router.push('/subscription')}
+            onClick={() => router.push('/parent-gate?next=/subscription')}
             className="w-full py-4 rounded-2xl text-white font-bold btn-press shadow-lg mb-2"
             style={{ background: 'linear-gradient(135deg, #F5A623, #E8890B)' }}
           >
