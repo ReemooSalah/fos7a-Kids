@@ -6,7 +6,7 @@ create table if not exists public.content (
   id           text primary key,
   title        text not null,
   subtitle     text,
-  category     text not null check (category in ('stories','prophets','nasheeds','quran','podcast','letters')),
+  category     text not null check (category in ('stories','prophets','nasheeds','quran','podcast','lessons','letters')),
   duration     text,
   age_min      int,
   age_max      int,
@@ -37,6 +37,34 @@ create table if not exists public.images (
 
 alter table public.content add column if not exists image_url text;
 
+-- المسودات: تظهر في لوحة التحكم فقط حتى تُنشر
+alter table public.content add column if not exists status text not null default 'published';
+alter table public.content drop constraint if exists content_status_check;
+alter table public.content add constraint content_status_check check (status in ('published','draft'));
+alter table public.content drop constraint if exists content_category_check;
+alter table public.content add constraint content_category_check check (category in ('stories','prophets','nasheeds','quran','podcast','lessons','letters'));
+
+-- عمر التطبيق من 2 إلى 10 سنوات
+update public.content set age_max = 10 where age_max > 10;
+
+-- بنك أسئلة الألعاب
+create table if not exists public.game_questions (
+  id          text primary key,
+  question    text not null,
+  emoji       text,
+  image_url   text,
+  audio_url   text,
+  choices     jsonb not null,
+  answer      int not null check (answer >= 0),
+  skill       text not null,
+  age_min     int not null default 2,
+  age_max     int not null default 10,
+  status      text not null default 'published' check (status in ('published','draft')),
+  created_at  timestamptz not null default now(),
+  check (jsonb_typeof(choices) = 'array' and answer < jsonb_array_length(choices)),
+  check (age_min <= age_max)
+);
+
 create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade
 );
@@ -65,8 +93,14 @@ create policy "images write" on public.images for all    to authenticated using 
 
 drop policy if exists "content read"   on public.content;
 drop policy if exists "content write"  on public.content;
-create policy "content read"  on public.content for select to anon, authenticated using (true);
+create policy "content read"  on public.content for select to anon, authenticated using (status = 'published' or public.is_admin());
 create policy "content write" on public.content for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+
+alter table public.game_questions enable row level security;
+drop policy if exists "questions read"  on public.game_questions;
+drop policy if exists "questions write" on public.game_questions;
+create policy "questions read"  on public.game_questions for select to anon, authenticated using (status = 'published' or public.is_admin());
+create policy "questions write" on public.game_questions for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "letter_audio read"  on public.letter_audio;
 drop policy if exists "letter_audio write" on public.letter_audio;
@@ -98,3 +132,6 @@ drop policy if exists "audio admin delete" on storage.objects;
 create policy "audio admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'audio' and public.is_admin());
 create policy "audio admin update" on storage.objects for update to authenticated using (bucket_id = 'audio' and public.is_admin());
 create policy "audio admin delete" on storage.objects for delete to authenticated using (bucket_id = 'audio' and public.is_admin());
+
+-- يجعل واجهة Supabase ترى الأعمدة والجداول الجديدة فوراً
+notify pgrst, 'reload schema';

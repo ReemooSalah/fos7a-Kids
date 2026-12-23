@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { dbError, writeStorage } from './storageErrors'
 
 /**
  * خريطة الصور الحقيقية: مفتاح → رابط صورة.
@@ -47,15 +48,17 @@ export function loadImages(): Promise<ImageMap> {
 export async function setImage(key: string, url: string | null): Promise<void> {
   const map = { ...getImages() }
   if (url) map[key] = url; else delete map[key]
-  persist(map)
-  if (!supabase) return
-  if (url) {
-    const { error } = await supabase.from('images').upsert({ key, url, updated_at: new Date().toISOString() })
-    if (error) throw new Error(error.message)
-  } else {
-    const { error } = await supabase.from('images').delete().eq('key', key)
-    if (error) throw new Error(error.message)
+  if (!supabase) {
+    // الوضع المحلي: لا نقول "تم الحفظ" إن كانت مساحة المتصفح ممتلئة
+    writeStorage(KEY, JSON.stringify(map))
+    memory = map
+    return
   }
+  const { error } = url
+    ? await supabase.from('images').upsert({ key, url, updated_at: new Date().toISOString() })
+    : await supabase.from('images').delete().eq('key', key)
+  if (error) throw dbError(error)
+  persist(map)
 }
 
 export async function uploadImage(file: File, key: string): Promise<string> {

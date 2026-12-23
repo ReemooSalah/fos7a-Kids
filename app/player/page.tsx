@@ -200,8 +200,8 @@ export default function PlayerPage() {
       </div>
 
       <div className="flex flex-col items-center px-6 mt-1 flex-1">
-        <div className="w-44 h-44 rounded-3xl flex items-center justify-center shadow-2xl mb-4" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(20px)' }}>
-          <span className="text-8xl">{track.emoji}</span>
+        <div className="w-44 h-44 rounded-3xl flex items-center justify-center shadow-2xl mb-4 overflow-hidden" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(20px)' }}>
+          {item?.imageUrl ? <img src={item.imageUrl} alt="" className="w-full h-full object-cover" /> : <span className="text-8xl">{track.emoji}</span>}
         </div>
 
         <div className="flex items-end gap-1 h-8 mb-3">

@@ -88,7 +88,7 @@ function SearchContent() {
                 <p className="text-gray-400 text-xs">{results.length} نتيجة</p>
                 {results.map(item => (
                   <Link key={item.id} href={`/content/${item.id}`} className="flex gap-3 items-center p-3 bg-gray-50 rounded-2xl btn-press">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" style={{ background: getColorFromGradient(item.coverColor) }}>{item.emoji}</div>
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0 overflow-hidden" style={{ background: getColorFromGradient(item.coverColor) }}>{item.imageUrl ? <img src={item.imageUrl} alt="" className="w-full h-full object-cover" /> : item.emoji}</div>
                     <div className="flex-1 min-w-0"><p className="font-semibold text-gray-800 text-sm truncate">{item.title}</p><p className="text-gray-400 text-xs">{item.subtitle} · {item.duration}</p></div>
                     {item.isPremium && <span className="text-xs" style={{ color: '#F5A623' }}>👑</span>}
                   </Link>
