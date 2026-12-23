@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { englishLetters, englishSpelling } from '@/lib/english'
-import { countries, flagUrl } from '@/lib/countries'
+import { featuredCountries as countries, flagUrl } from '@/lib/countries'
 import { makeProblem, mathLevels, type Problem } from '@/lib/mathGen'
 import { speak, speakEn } from '@/lib/speech'
 import { addStars, recordGameWin, recordMath } from '@/lib/store'
